@@ -3,10 +3,14 @@ on:
   push:
     branches: [diagnostic/ios-startup-20261216]
     paths: ['.github/workflows/rheo-ios-startup-diagnostic.yml']
+  pull_request:
+    branches: [mobile-rheo-alpha-v0.2]
+    paths: ['.github/workflows/rheo-ios-startup-diagnostic.yml']
 permissions:
   contents: read
 jobs:
   startup:
+    if: github.event_name == 'push' || github.head_ref == 'diagnostic/ios-startup-20261216'
     runs-on: macos-26
     timeout-minutes: 30
     defaults:
