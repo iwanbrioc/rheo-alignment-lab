@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MeshState } from '../types';
 import { nativeMesh, type RadioStatus } from './native';
@@ -16,6 +17,8 @@ export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshSt
   const sendOffset = useRef(0);
   const saved = useRef<MeshRecord[]>([]), queue = useRef<Promise<unknown>>(Promise.resolve());
   const latest = useRef(state), commitRef = useRef(commit), active = useRef(false), mounted = useRef(true);
+  const consentEpoch = useRef(0);
+  const sharesNow = (epoch: number) => active.current && consentEpoch.current === epoch && AppState.currentState === 'active';
   latest.current = state; commitRef.current = commit;
   function serial(task: () => Promise<void>) {
     queue.current = queue.current.then(task).catch(error => {
@@ -56,28 +59,39 @@ export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshSt
       }
       saved.current = verified; setRecords(verified); setReady(true);
     });
-    return () => { mounted.current = false; active.current = false; void nativeMesh?.stop(); };
+    const lifecycle = AppState.addEventListener('change', value => {
+      if (value === 'active' || !active.current) return;
+      active.current = false;
+      consentEpoch.current++;
+      setEnabled(false);
+      setMessage('Nearby sharing stopped. Join again to resume exchanging records.');
+      void nativeMesh?.stop().catch(() => { /* native also stops on background */ });
+    });
+    return () => { lifecycle.remove(); mounted.current = false; active.current = false; consentEpoch.current++; void nativeMesh?.stop(); };
   }, []);
   useEffect(() => {
     if (!nativeMesh) return;
-    const received = nativeMesh.addListener('onRecord', record => serial(async () => {
-      if (!active.current || !latest.current || saved.current.some(r => r.id === record.id)) return;
+    const received = nativeMesh.addListener('onRecord', record => {
+      const epoch = consentEpoch.current;
+      serial(async () => {
+      if (!sharesNow(epoch) || !latest.current || saved.current.some(r => r.id === record.id)) return;
       validateRecord(record);
       let status: MeshRecord['status'] = 'accepted', reason: string | undefined;
       try { rememberOwners(owners.current, record); await commitRef.current(local => applyRecord(local, saved.current, record, Date.now(), owners.current)); }
       catch (error) { status = 'held'; reason = error instanceof Error ? error.message : String(error); }
       await persist([...saved.current, {...record, status, reason}]);
       setMessage(status === 'accepted' ? 'Received map data saved on this phone. Claims remain unverified.' : 'A received revision was held for review. Your existing map was kept.');
-      if (status === 'accepted' && active.current) {
+      if (status === 'accepted' && sharesNow(epoch)) {
         const wire = relayWire(record); if (wire) await nativeMesh?.send(wire);
       }
-    }));
+      });
+    });
     const changed = nativeMesh.addListener('onStatus', value => setStatus(value));
     const warning = nativeMesh.addListener('onWarning', value => setMessage(value.message));
     return () => { received.remove(); changed.remove(); warning.remove(); };
   }, []);
-  async function cycle() {
-    if (!active.current || !nativeMesh || !latest.current || !status.active) return;
+  async function cycle(epoch: number) {
+    if (!sharesNow(epoch) || !nativeMesh || !latest.current || !status.active) return;
     const payload = publicPayload(latest.current);
     const previous = [...saved.current].reverse().find(r => r.status === 'published');
     // Refresh before expiry, but never generate identical broadcasts on every render.
@@ -85,28 +99,32 @@ export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshSt
       const wire = await nativeMesh.publish(payload);
       const record = await nativeMesh.verify(wire);
       validateRecord(record);
+      if (!sharesNow(epoch)) return;
       await persist([...saved.current.filter(r => r.status !== 'published'), {...record, status: 'published'}]);
     }
     // Rotate first sender between rounds so a busy BLE queue cannot starve older publishers.
     for (const record of forwardingRecords(saved.current, sendOffset.current++)) {
-      if (!active.current) return;
+      if (!sharesNow(epoch)) return;
       const wire = record.status === 'published' ? record.wire : relayWire(record);
       if (wire) await nativeMesh?.send(wire);
     }
   }
   useEffect(() => {
     if (!enabled || !ready) return;
-    const delay = setTimeout(() => serial(cycle), 1200);
-    const timer = setInterval(() => serial(cycle), 60000);
+    const epoch = consentEpoch.current;
+    const delay = setTimeout(() => serial(() => cycle(epoch)), 1200);
+    const timer = setInterval(() => serial(() => cycle(epoch)), 60000);
     return () => { clearTimeout(delay); clearInterval(timer); };
   }, [enabled, ready, state, status.active, status.bluetoothLinks, status.wifiPeers]);
   async function start() {
     if (!nativeMesh || !ready) { setMessage('Nearby radio requires a new native iPhone build.'); return; }
+    if (active.current || AppState.currentState !== 'active') return;
+    const epoch = ++consentEpoch.current;
     active.current = true;
-    try { await nativeMesh.start(); setEnabled(true); setMessage('Nearby sharing enabled while Rheo is open. Public records and their coordinates can reach other phones.'); }
-    catch (error) { active.current = false; throw error; }
+    try { await nativeMesh.start(); if (!sharesNow(epoch)) return; setEnabled(true); setMessage('Nearby sharing enabled while Rheo is open. Public records and their coordinates can reach other phones.'); }
+    catch (error) { if (consentEpoch.current === epoch) { active.current = false; throw error; } }
   }
-  async function stop() { active.current = false; setEnabled(false); await nativeMesh?.stop(); }
+  async function stop() { consentEpoch.current++; active.current = false; setEnabled(false); await nativeMesh?.stop(); }
   async function clear(resetProvenance = false) {
     await stop();
     serial(async () => { if (resetProvenance) owners.current = {}; await persist([]); setReady(true); setMessage('Relay copies cleared on this phone. Your map and publisher provenance are kept; copies already sent cannot be recalled.'); });
