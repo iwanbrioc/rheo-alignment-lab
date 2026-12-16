@@ -1,5 +1,5 @@
 /** Rheo Mesh v0.4: illustrative graph and bounded local-first model. No AI and no network requests. */
-import {SEED_PATTERNS,validatePatterns,patternSessionDetails} from './patterns.mjs';
+import {SEED_PATTERNS,validatePatterns,patternSessionDetails,withSeedPatterns} from './patterns.mjs';
 export const CATEGORIES = ['Essentials', 'Belonging', 'Learning', 'Creativity', 'Nature', 'Purpose'];
 export const PORTAL_KINDS = ['Place', 'People', 'Resource', 'Activity', 'Skill'];
 export const SAMPLE_PORTALS = [
@@ -67,7 +67,7 @@ export function validateState(data){
  const sessions=(data.sessions??[]).map(s=>validateSession(s,ids));const sessionIds=new Set(sessions.map(s=>s.id));
  if(sessionIds.size!==sessions.length)throw new Error('Duplicate session IDs.');
  if((data.myPath??[]).some(id=>!sessionIds.has(id))||new Set(data.myPath??[]).size!==(data.myPath??[]).length)throw new Error('My Path references are invalid.');
- const patterns=validatePatterns(data.patterns??SEED_PATTERNS);const patternIds=new Set(patterns.map(p=>p.id));
+ const patterns=withSeedPatterns(data.patterns);const patternIds=new Set(patterns.map(p=>p.id));
  if(sessions.some(s=>s.patternId!==undefined&&!patternIds.has(s.patternId)))throw Error('Session refers to a missing sensory pattern.');
  return {version:4,portals,links,sessions,myPath:[...(data.myPath??[])],patterns};
 }
