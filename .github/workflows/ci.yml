@@ -32,6 +32,13 @@ jobs:
         run: |
           npm run check
           npm test
+      - name: Stage bundled native web assets
+        run: |
+          npm run native:stage
+          test -f native-web/index.html
+          test -f native-web/app/v04/trust.mjs
+          test -f native-web/privacy.html
+          rm -rf native-web
       - name: Check evaluation harness
         run: python -m py_compile evaluation/harness.py
       - name: Parse JSON files
