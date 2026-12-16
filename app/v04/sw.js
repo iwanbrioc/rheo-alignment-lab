@@ -1,5 +1,5 @@
-const CACHE = 'rheo-mesh-v04-20261216-trust';
-const ASSETS = ['./', './index.html', './style.css', './veil.css', './app.mjs', './model.mjs', './patterns.mjs', './gifts.mjs', './gifts-ui.mjs', './readiness.mjs', './trust.mjs', './bitchat-carrier.mjs', './veil-core.mjs', './veil-lab.mjs', './manifest.webmanifest'];
+const CACHE = 'rheo-mesh-v04-20261216-commons';
+const ASSETS = ['./', './index.html', './style.css', './veil.css', './app.mjs', './model.mjs', './patterns.mjs', './gifts.mjs', './gifts-ui.mjs', './readiness.mjs', './trust.mjs', './bitchat-carrier.mjs', './veil-core.mjs', './veil-lab.mjs', './manifest.webmanifest', './commons.html', './commons.mjs', './commons-store.mjs', './commons-ui.mjs', '../mesh-engine.mjs'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
 ));

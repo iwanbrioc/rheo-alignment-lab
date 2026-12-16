@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neighbourhood Commons · Rheo</title>
+<link rel="stylesheet" href="./style.css">
+<main>
+<p><a href="./?tab=trust">Back to Neighbourhood Trust</a></p>
+<h1>Neighbourhood Commons</h1>
+<p>Post a practical offer, request or notice. This board is saved only in this browser until you copy and share it. Use a broad area, not an address, and keep personal details out. A signed post is not a verified claim. Not for emergencies.</p>
+<p id="commons-status" role="status">Opening device storage…</p>
+<form id="commons-compose"><fieldset disabled>
+<legend>Add to this board</legend>
+<label>Type <select name="type"><option value="offer">Offer</option><option value="request">Request</option><option value="notice">Notice</option></select></label>
+<label>Title <input name="title" maxlength="80" required></label>
+<label>Broad area <input name="area" maxlength="60" required></label>
+<label>Details <textarea name="note" maxlength="260" required></textarea></label>
+<button>Save on this device</button>
+</fieldset></form>
+<h2>Current posts</h2>
+<ul id="commons-posts"></ul>
+<h2>Exchange by text</h2>
+<p>Copy only when you intend to share this board, including posts received from others. Imports merge with existing posts. Withdrawals hide posts when received; they cannot recall copies already made.</p>
+<fieldset id="commons-exchange" disabled>
+<button id="commons-export" type="button">Prepare export</button>
+<label>Exchange text <textarea id="commons-wire" rows="5" maxlength="48000"></textarea></label>
+<button id="commons-import" type="button">Verify and merge pasted text</button>
+</fieldset>
+</main>
+<script type="module" src="./commons-ui.mjs"></script>
+</html>

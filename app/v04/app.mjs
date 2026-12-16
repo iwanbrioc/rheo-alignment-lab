@@ -115,5 +115,5 @@ $('download').addEventListener('click',download);
 $('import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>180000)throw new Error('File exceeds 180 KB.');const incoming=validateState(JSON.parse(await file.text()));if(!window.confirm('Replace your current local mesh with this imported file? Existing edits will be lost.'))return;selected=incoming.portals[0]?.id||null;setState(incoming);$('file-result').textContent='Imported '+state.portals.length+' portals and '+state.links.length+' connections. Sources are not authenticated.';}catch(err){$('file-result').textContent=err.message;}});
 const requestedTab=new URLSearchParams(location.search).get('tab');
 if(['trust','mycelium','portals','patterns','matrix','exchange','ready','fairness'].includes(requestedTab))showTab(requestedTab);else showTab('trust');
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&globalThis.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(!storageAvailable)toast('Storage unavailable. Export your mesh before leaving.');
