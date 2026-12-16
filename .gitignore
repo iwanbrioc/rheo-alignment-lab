@@ -6,3 +6,10 @@ __pycache__/
 .env.*
 node_modules/
 coverage/
+
+# Generated mobile web bundle and local signing material
+native-web/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
