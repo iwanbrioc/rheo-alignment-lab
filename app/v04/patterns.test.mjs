@@ -4,7 +4,7 @@ import {sampleState,validateState,addPattern,schedulePattern,togglePath} from '.
 import {SEED_PATTERNS,validatePatterns} from './patterns.mjs';
 test('old v4 data receives examples without losing existing selections',()=>{
  const old=sampleState();delete old.patterns;old.myPath=[old.sessions[0].id];
- const next=validateState(old);assert.equal(next.patterns.length,3);assert.deepEqual(next.myPath,old.myPath);
+ const next=validateState(old);assert.equal(next.patterns.length,SEED_PATTERNS.length);assert.deepEqual(next.myPath,old.myPath);
 });
 test('drafts cannot assert approval and related IDs must exist',()=>{
  const {id,status,...details}=SEED_PATTERNS[0];
