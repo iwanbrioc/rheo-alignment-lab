@@ -7,6 +7,14 @@
     "userInterfaceStyle": "light",
     "plugins": [
       [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Allow Rheo to locate you only when you ask, to position your map or a portal.",
