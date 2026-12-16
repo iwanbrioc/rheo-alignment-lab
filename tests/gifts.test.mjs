@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {GIFTS_KEY,normalizeGifts,readGifts,saveGifts,skipGifts} from '../app/v04/gifts.mjs';
+const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+assert.equal(readGifts(storage).status,'new');
+assert.equal(saveGifts(storage,{head:'  History  ',hands:'',heart:'Nature'}).status,'saved');
+assert.deepEqual(readGifts(storage).notes,{head:'History',hands:'',heart:'Nature'});
+assert.throws(()=>normalizeGifts({head:'x'.repeat(501)}));
+assert.throws(()=>normalizeGifts({head:3}));
+assert.throws(()=>saveGifts({setItem:()=>{throw Error('blocked');}},{head:'test'}));
+assert.equal(saveGifts(storage,{}).status,'skipped');
+assert.ok(!map.get(GIFTS_KEY).includes('History'));
+saveGifts(storage,{hands:'Repair'});skipGifts(storage);
+assert.equal(readGifts(storage).status,'skipped');assert.ok(!map.get(GIFTS_KEY).includes('Repair'));
+map.set(GIFTS_KEY,'malformed');assert.equal(readGifts(storage).status,'new');
+console.log('My Gifts validation, persistence, skip, deletion and storage failure checks passed.');
