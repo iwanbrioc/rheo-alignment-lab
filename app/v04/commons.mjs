@@ -61,9 +61,14 @@ export async function importCommons(local, wire, options = {}) {
   if (!exact(packet,['protocol','version','records']) || packet.protocol !== 'rheo-commons' ||
       packet.version !== 1 || !Array.isArray(packet.records) || packet.records.length > LIMIT)
     throw Error('Unsupported Commons packet.');
+  for (const record of packet.records) await verifyCommons(record,options);
+  return mergeVerifiedCommons(local,packet.records);
+}
+
+// Only use with records already signature-verified by importCommons/signCommons.
+export function mergeVerifiedCommons(local, incoming) {
   const merged = new Map(local.map(r=>[r.id,r]));
-  for (const record of packet.records) {
-    await verifyCommons(record,options);
+  for (const record of incoming) {
     const previous = merged.get(record.id);
     if (previous && canonical(payload(previous)) !== canonical(payload(record))) throw Error('Conflicting record ID.');
     // ECDSA signatures can have equivalent encodings; the signed content defines an event.
