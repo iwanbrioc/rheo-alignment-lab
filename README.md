@@ -32,6 +32,10 @@ The [gifts onboarding](app/v04/?welcome=gifts) invites three optional reflection
 
 Rheo's public purpose is offline-first convivial neighbourhood support. The [Be Ready workspace](app/v04/?tab=ready) provides a private preparedness checklist, paper export, offline-cache inspection and clear limits. The [resilience specification](docs/NEIGHBOURHOOD_RESILIENCE.md) sets out the native Bluetooth mesh and pilot gates; automatic phone-to-phone relay is not shipped.
 
+## Phone-first replicated commons
+
+[Open the Commons](app/v04/?tab=commons): public signed offers, requests, proposals, reported agreements and notices; expiry and author withdrawal; merge-only JSON or compact RC1 text exchange. No hardware relay, blockchain, voting system or automatic Bluetooth synchronisation. See [phone-first commons](docs/PHONE_FIRST_COMMONS.md).
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
