@@ -28,6 +28,10 @@ The [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md) introduces a
 
 The [gifts onboarding](app/v04/?welcome=gifts) invites three optional reflections on head, hands and heart. It is a private editable browser profile, not authentication or membership registration; no account, scoring, matching, automatic portal or export of gift notes. See the [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md).
 
+## Resilient neighbourhoods (December 2026)
+
+Rheo's public purpose is offline-first convivial neighbourhood support. The [Be Ready workspace](app/v04/?tab=ready) provides a private preparedness checklist, paper export, offline-cache inspection and clear limits. The [resilience specification](docs/NEIGHBOURHOOD_RESILIENCE.md) sets out the native Bluetooth mesh and pilot gates; automatic phone-to-phone relay is not shipped.
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
