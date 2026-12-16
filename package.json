@@ -8,7 +8,7 @@
     "native:stage": "node scripts/stage-native.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@capacitor/core": "^8.0.0",
