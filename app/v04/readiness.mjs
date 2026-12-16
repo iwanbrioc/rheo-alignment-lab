@@ -12,8 +12,8 @@ $('ready-download').addEventListener('click',()=>{
  const text=['Rheo — neighbourhood readiness checklist','Personal notes on preparation; not a safety certificate. Follow official advice and keep paper contacts.','',...TASKS.flatMap(([id,title,desc])=>[(boxes.find(b=>b.dataset.ready===id)?.checked?'[x] ':'[ ] ')+title,desc,'']),'Native automatic Bluetooth mesh is not available. Never wait for a mesh reply in an emergency.'].join('\n');
  const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='rheo-neighbourhood-checklist.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-const CACHE='rheo-mesh-v04-20261216-resilience';
-const REQUIRED=['./','./index.html','./style.css','./veil.css','./app.mjs','./model.mjs','./patterns.mjs','./gifts.mjs','./gifts-ui.mjs','./readiness.mjs','./bitchat-carrier.mjs','./veil-core.mjs','./veil-lab.mjs','./manifest.webmanifest'];
+const CACHE='rheo-mesh-v04-20261216-trust';
+const REQUIRED=['./','./index.html','./style.css','./veil.css','./app.mjs','./model.mjs','./patterns.mjs','./gifts.mjs','./gifts-ui.mjs','./readiness.mjs','./trust.mjs','./bitchat-carrier.mjs','./veil-core.mjs','./veil-lab.mjs','./manifest.webmanifest'];
 async function checkCache(){
  const el=$('ready-cache');
  try{

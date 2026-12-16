@@ -28,6 +28,10 @@ The [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md) introduces a
 
 The [gifts onboarding](app/v04/?welcome=gifts) invites three optional reflections on head, hands and heart. It is a private editable browser profile, not authentication or membership registration; no account, scoring, matching, automatic portal or export of gift notes. See the [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md).
 
+## Trust and convivial resilience (December 2026)
+
+[Neighbourhood trust](app/v04/?tab=trust) is the default workspace. Eleven illustrative neighbourhood patterns, a private next-step choice and a direct route to Be Ready connect everyday conviviality to preparedness. No trust ranking, public vulnerability list or obligation to reciprocate. See [trust and mobile release gates](docs/TRUST_AND_MOBILE.md).
+
 ## Resilient neighbourhoods (December 2026)
 
 Rheo's public purpose is offline-first convivial neighbourhood support. The [Be Ready workspace](app/v04/?tab=ready) provides a private preparedness checklist, paper export, offline-cache inspection and clear limits. The [resilience specification](docs/NEIGHBOURHOOD_RESILIENCE.md) sets out the native Bluetooth mesh and pilot gates; automatic phone-to-phone relay is not shipped.
