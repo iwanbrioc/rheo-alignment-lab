@@ -3,8 +3,8 @@
   "private": true,
   "version": "0.4.0",
   "scripts": {
-    "test": "node --test app/tests/*.test.mjs app/v04/model.test.mjs",
-    "check": "node --check app/mesh-engine.mjs && node --check app/mesh-store.mjs && node --check app/mesh-transport.mjs && node --check app/mesh-ui.mjs && node --check app/sw.js && node --check app/v04/app.mjs && node --check app/v04/model.mjs && node --check app/v04/bitchat-carrier.mjs && node --check app/v04/sw.js"
+    "test": "node --test app/tests/*.test.mjs app/v04/model.test.mjs app/v04/patterns.test.mjs",
+    "check": "node --check app/mesh-engine.mjs && node --check app/mesh-store.mjs && node --check app/mesh-transport.mjs && node --check app/mesh-ui.mjs && node --check app/sw.js && node --check app/v04/app.mjs && node --check app/v04/patterns.mjs && node --check app/v04/model.mjs && node --check app/v04/bitchat-carrier.mjs && node --check app/v04/sw.js"
   },
   "engines": {
     "node": ">=20"
