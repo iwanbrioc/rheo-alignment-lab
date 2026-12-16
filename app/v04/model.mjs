@@ -67,9 +67,9 @@ export function validateState(data){
  const sessions=(data.sessions??[]).map(s=>validateSession(s,ids));const sessionIds=new Set(sessions.map(s=>s.id));
  if(sessionIds.size!==sessions.length)throw new Error('Duplicate session IDs.');
  if((data.myPath??[]).some(id=>!sessionIds.has(id))||new Set(data.myPath??[]).size!==(data.myPath??[]).length)throw new Error('My Path references are invalid.');
- const patterns=withSeedPatterns(data.patterns);const patternIds=new Set(patterns.map(p=>p.id));
+ const suppliedPatterns=validatePatterns(data.patterns??SEED_PATTERNS);const patternIds=new Set(suppliedPatterns.map(p=>p.id));
  if(sessions.some(s=>s.patternId!==undefined&&!patternIds.has(s.patternId)))throw Error('Session refers to a missing sensory pattern.');
- return {version:4,portals,links,sessions,myPath:[...(data.myPath??[])],patterns};
+ return {version:4,portals,links,sessions,myPath:[...(data.myPath??[])],patterns:withSeedPatterns(suppliedPatterns)};
 }
 export function nextId(prefix){return prefix+Array.from(crypto.getRandomValues(new Uint8Array(9))).map(n=>n.toString(16).padStart(2,'0')).join('');}
 export function connect(state,from,to,relation){const ids=new Set(state.portals.map(p=>p.id));const link=validateLink({id:nextId('l'),from,to,relation},ids);return validateState({...state,links:[...state.links,link]});}
