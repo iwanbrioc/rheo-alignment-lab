@@ -15,7 +15,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageAv
 function setState(next){state=validateState(next);persist();render();}
 function portalById(id){return state.portals.find(p=>p.id===id);}
 function related(portalId){return portalConnections(state,portalId);}
-function showTab(name){tab=name;for(const view of ['mycelium','portals','patterns','matrix','exchange','fairness']){$(view+'-panel').hidden=view!==name;}document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});render();}
+function showTab(name){tab=name;for(const view of ['mycelium','portals','patterns','matrix','exchange','ready','fairness']){$(view+'-panel').hidden=view!==name;}document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});render();}
 function filtered(){const q=term.toLocaleLowerCase();return state.portals.filter(p=>(filter==='All'||p.category===filter)&&(!q||[p.name,p.description,p.steward,p.category].some(v=>v.toLocaleLowerCase().includes(q))));}
 function renderGraph(){
  const seen=new Set(filtered().map(p=>p.id));const visible=state.portals.filter(p=>seen.has(p.id));const activeLinks=state.links.filter(l=>seen.has(l.from)&&seen.has(l.to));
@@ -92,6 +92,8 @@ $('pattern-schedule').elements.patternId.addEventListener('change',setPatternSpa
 $('pattern-schedule').addEventListener('submit',e=>{e.preventDefault();try{const f=e.target.elements;setState(schedulePattern(state,f.patternId.value,{portalId:f.portalId.value,start:f.start.value,end:f.end.value,space:f.space.value}));$('pattern-message').textContent='Added to My Path. You can leave or change your choice.';showTab('matrix');}catch(err){$('pattern-message').textContent=err.message;}});
 $('pattern-form').addEventListener('submit',e=>{e.preventDefault();try{const f=e.target.elements;const fields=['title','context','tension','invitation','duration','space','reciprocity','access','curator'];setState(addPattern(state,{...Object.fromEntries(fields.map(k=>[k,f[k].value])),related:[...f.related.selectedOptions].map(o=>o.value)}));e.target.reset();$('pattern-search').value='';renderPatterns();$('curator-message').textContent='Draft saved locally. Download it from the pattern card and email it for review. It has not been published.';}catch(err){$('curator-message').textContent=err.message;}});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('ready-open').addEventListener('click',()=>showTab('ready'));
+$('ready-exchange').addEventListener('click',()=>showTab('exchange'));
 $('search').addEventListener('input',e=>{term=e.target.value;render();});
 for(const id of ['add-portal','add-portal-two'])$(id).addEventListener('click',()=>modal('portal'));
 $('add-link').addEventListener('click',()=>modal('link'));$('propose-session').addEventListener('click',()=>modal('session'));
@@ -109,6 +111,6 @@ $('receive').addEventListener('click',receive);
 $('download').addEventListener('click',download);
 $('import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>180000)throw new Error('File exceeds 180 KB.');const incoming=validateState(JSON.parse(await file.text()));if(!window.confirm('Replace your current local mesh with this imported file? Existing edits will be lost.'))return;selected=incoming.portals[0]?.id||null;setState(incoming);$('file-result').textContent='Imported '+state.portals.length+' portals and '+state.links.length+' connections. Sources are not authenticated.';}catch(err){$('file-result').textContent=err.message;}});
 const requestedTab=new URLSearchParams(location.search).get('tab');
-if(['mycelium','portals','patterns','matrix','exchange','fairness'].includes(requestedTab))showTab(requestedTab);else render();
+if(['mycelium','portals','patterns','matrix','exchange','ready','fairness'].includes(requestedTab))showTab(requestedTab);else render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(!storageAvailable)toast('Storage unavailable. Export your mesh before leaving.');
