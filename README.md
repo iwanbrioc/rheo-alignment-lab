@@ -24,6 +24,10 @@ The [collective thriving research strand](docs/COLLECTIVE_THRIVING.md) translate
 
 The [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md) introduces a private asset-discovery workshop in Portals and ten ABCD-inspired illustrative patterns. Discover local assets, explore their possible affordances and freely compose pathways; no automated matching, verified directory or obligation to contribute.
 
+## My Gifts — optional local onboarding (December 2026)
+
+The [gifts onboarding](app/v04/?welcome=gifts) invites three optional reflections on head, hands and heart. It is a private editable browser profile, not authentication or membership registration; no account, scoring, matching, automatic portal or export of gift notes. See the [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md).
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
