@@ -16,6 +16,10 @@ at `app/guide/index.html`; frozen claims and evaluation material are unchanged.
 
 The public v0.4 application now includes a [Pattern Language](app/v04/?tab=patterns): curator drafts, cross-referenced sensory invitations and composition in the Time/Space Matrix. See the [design specification](docs/PATTERN_LANGUAGE.md). The current library is local-first, with illustrative examples and manual email submission for review; a shared moderated commons is proposed, not live.
 
+## Think tank: The Ecology of Collective Thriving (December 2026)
+
+The [collective thriving research strand](docs/COLLECTIVE_THRIVING.md) translates ethnographic learning from Rainbow Gatherings into an inclusive, secular pattern language: 13 candidate patterns, reciprocal governance, safeguarding and anti-patterns, curator review and everyday-life research. It is a design knowledge-base entry, not a claim of validated outcomes or a change to the live app.
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
