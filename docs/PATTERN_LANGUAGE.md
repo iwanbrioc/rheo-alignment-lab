@@ -17,3 +17,6 @@ A moderated shared commons with stable IDs, curator identity/consent, licensing,
 
 ## Acceptance
 Participants can browse and follow related patterns, submit a local draft, download it for review, place a pattern in the matrix, and change their path. Existing mesh, fairness and research functions remain available. The public site distinguishes working features from future ambitions.
+
+## Collective thriving research precedent (16 December 2026)
+See [The Ecology of Collective Thriving](COLLECTIVE_THRIVING.md) for the secular Rainbow Gatherings synthesis, 13 candidate pattern drafts, anti-patterns and proposed commons review criteria. These extend the design knowledge base, not the shipped pattern library. Any shared practice requires voluntary participation, accessible alternatives, accountable hosting and attention to external costs; no spiritual or ideological commitment is required.
