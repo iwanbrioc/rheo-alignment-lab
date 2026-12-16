@@ -23,3 +23,6 @@ Test whether people discover accessible and desired opportunities, whether conne
 - Cormac Russell and John McKnight, The Connected Community (2022); Cormac Russell, Rekindling Democracy (2020), further reading.
 
 See [Pattern Language](PATTERN_LANGUAGE.md) and [Collective Thriving](COLLECTIVE_THRIVING.md).
+
+## My Gifts onboarding (16 December 2026)
+Founder direction: use the gifts of head, hands and heart as the entry to Rheo. Three optional reflective prompts replace a deficit-based intake: What do you know? What can you do? What do you care about? The first ordinary visit offers the welcome; direct links into a specific app view remain unobstructed. A website link opens the welcome explicitly. Participants can skip, edit or delete their notes via My Gifts. The notes are stored under a separate browser-local key, excluded from mesh exports and tokens, not encrypted or transmitted. No personal identification, server account, matching, ranking, automatic portal or obligation to share is introduced. The notes are an invitation to reflect, not a commitment to provide labour. A future consent-led transition from gifts to portals may be designed separately, with explicit review and no automatic disclosure. An actual account-based registration system would require separate security and privacy design.
