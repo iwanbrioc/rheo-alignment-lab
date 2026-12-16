@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+import {SEED_PATTERNS,validatePatterns,withSeedPatterns} from '../app/v04/patterns.mjs';
+import {sampleState,validateState,addPattern,schedulePattern} from '../app/v04/model.mjs';
+const fresh=sampleState(); assert.equal(fresh.patterns.length,13); assert.equal(validatePatterns(SEED_PATTERNS).length,13);
+const old={...fresh,patterns:fresh.patterns.slice(0,3)};
+const draft={...old.patterns[0],id:'user-draft',title:'My draft',related:['threshold']};
+const upgraded=validateState({...old,patterns:[...old.patterns,draft]});
+assert.equal(upgraded.patterns.length,14);assert.equal(upgraded.patterns.find(p=>p.id==='user-draft').status,'draft');
+assert.deepEqual(validateState(upgraded),upgraded);
+const scheduled=schedulePattern(upgraded,'abcd-gifts',{portalId:'p7',start:'10:00',end:'10:30',space:'Learning Circle'});
+assert.equal(scheduled.sessions.at(-1).patternId,'abcd-gifts');assert.ok(scheduled.myPath.includes(scheduled.sessions.at(-1).id));
+const full=[...old.patterns,...Array.from({length:97},(_,i)=>({...draft,id:'d'+i}))];assert.equal(withSeedPatterns(full).length,100);
+const edited={...fresh.patterns.find(p=>p.id==='abcd-gifts'),title:'Edited example'};assert.equal(validatePatterns(fresh.patterns.map(p=>p.id===edited.id?edited:p)).find(p=>p.id===edited.id).status,'draft');
+console.log('ABCD migration, pattern validation, capacity and matrix checks passed.');

@@ -1,4 +1,4 @@
-const CACHE = 'rheo-mesh-v04-20261216-pattern-language';
+const CACHE = 'rheo-mesh-v04-20261216-abcd';
 const ASSETS = ['./', './index.html', './style.css', './veil.css', './app.mjs', './model.mjs', './patterns.mjs', './bitchat-carrier.mjs', './veil-core.mjs', './veil-lab.mjs', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())

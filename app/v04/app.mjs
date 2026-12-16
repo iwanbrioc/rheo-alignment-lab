@@ -76,6 +76,17 @@ function receive(){try{const p=parsePortalToken($('incoming').value);const resul
 function download(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rheo-mesh-v04-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 state=restore();
+const assetTypes={
+ individual:['What do you know, what can you do, and what do you care about? Share only what you choose.','Skill','Learning'],
+ association:['Which informal group or association might welcome a connection, by agreement?','People','Belonging'],
+ institution:['What facility or institution might offer access or support? Check its permissions and responsibilities.','Place','Essentials'],
+ physical:['What place, land or material resource could support a willing activity? Check access and environmental limits.','Place','Nature'],
+ economy:['What local exchange, repair or shared resource could be made accessible without obligation?','Resource','Essentials'],
+ culture:['What local stories, practices or creative resources could be shared with permission?','Activity','Creativity']
+};
+$('asset-form').elements.assetType.addEventListener('change',e=>{$('asset-prompt').textContent=assetTypes[e.target.value][0];});
+$('asset-form').addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements;const type=assetTypes[f.assetType.value];modal('portal');const p=$('portal-form').elements;p.name.value=f.assetName.value;p.description.value=f.affordance.value;p.kind.value=type[1];p.category.value=type[2];p.shareable.checked=false;});
+$('asset-patterns').addEventListener('click',()=>{showTab('patterns');$('pattern-search').value='ABCD';renderPatterns();$('pattern-search').focus();});
 $('pattern-search').addEventListener('input',renderPatterns);
 $('pattern-schedule').elements.patternId.addEventListener('change',setPatternSpace);
 $('pattern-schedule').addEventListener('submit',e=>{e.preventDefault();try{const f=e.target.elements;setState(schedulePattern(state,f.patternId.value,{portalId:f.portalId.value,start:f.start.value,end:f.end.value,space:f.space.value}));$('pattern-message').textContent='Added to My Path. You can leave or change your choice.';showTab('matrix');}catch(err){$('pattern-message').textContent=err.message;}});
