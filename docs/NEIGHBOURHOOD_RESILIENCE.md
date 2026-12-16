@@ -31,3 +31,6 @@ When the internet goes down, community comes up. Build ordinary relationships an
 - Android BLE background communication: https://developer.android.com/develop/connectivity/bluetooth/ble/background
 
 See [transport research](MESH_TRANSPORT.md), [ABCD](ASSET_BASED_COMMUNITY_DEVELOPMENT.md), [Collective Thriving](COLLECTIVE_THRIVING.md) and [Pattern Language](PATTERN_LANGUAGE.md). No changes to frozen alignment research.
+
+## Revised priority: phones only
+Dedicated relay hardware and a lengthy formal community pilot are removed from the immediate critical path. The [phone-first commons](PHONE_FIRST_COMMONS.md) supersedes the staged rollout in this document: ship a manually replicable local repository first, reuse existing phone mesh software, and retain essential device-level safety/compatibility tests without claiming reliable emergency performance. Collapse within months is a planning scenario, not an established forecast.
