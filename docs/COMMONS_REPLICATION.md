@@ -2,7 +2,7 @@
 
 The v1 Commons wire format is separate from existing map snapshots. An offer, request or notice carries a short title, public note, broad area and a maximum seven-day display lifetime. A signed withdrawal names a record ID and only hides records signed by the same key. Withdrawals are retained when they arrive before their target. Never prune a withdrawal without a safe retention scheme: removing it while its matching post is still replayable can resurrect that post. Do not publicly post sensitive locations or needs; the schema excludes structured coordinates but cannot inspect prose safely.
 
-Use an existing non-exportable P-256 device identity for the prototype. A signature authenticates the key, not the human or the claim. Validate the complete packet before persisting a merge. This core does not provide UI, key persistence, peer identity, an encrypted channel or automatic relay. Wire limits are 48 KB UTF-8 and 512 retained records. At capacity the import fails closed.
+Use an existing non-exportable P-256 device identity for the prototype. A signature authenticates the key, not the human or the claim. Validate the complete packet before persisting a merge. The web pilot adds a trust-page link to a small board, IndexedDB key and record storage, and user-initiated text exchange. It does not provide peer identity, an encrypted channel or automatic relay. The board can reopen offline after the updated PWA cache has installed. Wire limits are 48 KB UTF-8 and 512 retained records. At capacity the import fails closed.
 
 ## Native bridge (follow-on, not in store beta)
 
