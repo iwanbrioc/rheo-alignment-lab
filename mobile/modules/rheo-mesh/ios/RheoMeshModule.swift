@@ -1,10 +1,10 @@
 import ExpoModulesCore
 import Foundation
+import UIKit
 
 public class RheoMeshModule: Module {
   private var radio: MeshRadio?
   private var identity: MeshIdentity?
-  private var requested = false
   public func definition() -> ModuleDefinition {
     Name("RheoMesh")
     Events("onRecord", "onStatus", "onWarning")
@@ -13,11 +13,12 @@ public class RheoMeshModule: Module {
       self.radio?.onEvent = { [weak self] name, body in self?.sendEvent(name, body) }
     }
     AsyncFunction("start") {
-      self.requested = true
+      guard UIApplication.shared.applicationState == .active else {
+        throw MeshError.invalid("Open Rheo before starting nearby sharing.")
+      }
       self.radio?.start()
     }.runOnQueue(.main)
     AsyncFunction("stop") {
-      self.requested = false
       self.radio?.stop()
     }.runOnQueue(.main)
     AsyncFunction("publish") { (payload: String) -> String in
@@ -31,7 +32,6 @@ public class RheoMeshModule: Module {
       try self.radio?.send(wire)
     }.runOnQueue(.main)
     OnAppEntersBackground { self.radio?.stop() }
-    OnAppBecomesActive { if self.requested { self.radio?.start() } }
     OnDestroy { self.radio?.stop() }
   }
 }
