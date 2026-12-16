@@ -1,4 +1,4 @@
-import {CATEGORIES,PORTAL_KINDS,sampleState,validateState,newPortal,connect,portalConnections,nextId,proposeSession,togglePath,myPathSessions,pathHasOverlap} from './model.mjs';
+import {CATEGORIES,PORTAL_KINDS,sampleState,validateState,newPortal,connect,portalConnections,nextId,proposeSession,togglePath,myPathSessions,pathHasOverlap,addPattern,schedulePattern} from './model.mjs';
 import {makePortalToken,parsePortalToken,mergeReceivedPortal} from './bitchat-carrier.mjs';
 
 const $=id=>document.getElementById(id);
@@ -15,7 +15,7 @@ function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageAv
 function setState(next){state=validateState(next);persist();render();}
 function portalById(id){return state.portals.find(p=>p.id===id);}
 function related(portalId){return portalConnections(state,portalId);}
-function showTab(name){tab=name;for(const view of ['mycelium','portals','matrix','exchange','fairness']){$(view+'-panel').hidden=view!==name;}document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});render();}
+function showTab(name){tab=name;for(const view of ['mycelium','portals','patterns','matrix','exchange','fairness']){$(view+'-panel').hidden=view!==name;}document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===name);if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});render();}
 function filtered(){const q=term.toLocaleLowerCase();return state.portals.filter(p=>(filter==='All'||p.category===filter)&&(!q||[p.name,p.description,p.steward,p.category].some(v=>v.toLocaleLowerCase().includes(q))));}
 function renderGraph(){
  const seen=new Set(filtered().map(p=>p.id));const visible=state.portals.filter(p=>seen.has(p.id));const activeLinks=state.links.filter(l=>seen.has(l.from)&&seen.has(l.to));
@@ -38,7 +38,7 @@ function renderDetail(){const p=portalById(selected);if(!p){$('detail').innerHTM
 function renderDirectory(){ $('all-portals').innerHTML=state.portals.map(p=>'<button class="directory-item" data-id="'+esc(p.id)+'"><span class="tiny-label">'+esc(p.category)+' / '+esc(p.kind)+'</span><h3>'+esc(p.name)+'</h3><p>'+esc(short(p.description,150))+'</p><span class="small">'+related(p.id).length+' connections · '+(p.demo?'Fictional sample':p.received?'Imported (unverified)':'Created locally')+'</span></button>').join('');$('all-portals').querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.id;filter='All';term='';$('search').value='';showTab('mycelium');$('detail').scrollIntoView({block:'nearest',behavior:'smooth'});}));}
 function renderExchange(){const old=$('share-select').value;$('share-select').innerHTML=state.portals.filter(p=>p.shareable).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+(p.demo?' (sample)':'')+'</option>').join('');$('share-select').value=state.portals.some(p=>p.id===old&&p.shareable)?old:state.portals.some(p=>p.id===selected&&p.shareable)?selected:$('share-select').options[0]?.value||'';}
 function renderMatrix(){
- const timeSlots=Array.from({length:18},(_,i)=>`${String(9+Math.floor(i/2)).padStart(2,'0')}:${i%2?'30':'00'}`);
+ const toSlot=t=>Number(t.slice(0,2))*2+(t.endsWith('30')?1:0);const first=Math.min(18,...state.sessions.map(s=>toSlot(s.start))),last=Math.max(36,...state.sessions.map(s=>toSlot(s.end)));const timeSlots=Array.from({length:last-first},(_,i)=>{const n=i+first;return `${String(Math.floor(n/2)).padStart(2,'0')}:${n%2?'30':'00'}`;});
  const spaces=[...new Set(state.sessions.map(s=>s.space))].sort();const picked=new Set(state.myPath);
  const grid=$('matrix-grid'); grid.style.setProperty('--slot-count',timeSlots.length);
  let html='<div class="matrix-corner">Space ↓ · Time →</div>'+timeSlots.map(t=>'<div class="matrix-hour">'+t+'</div>').join('');
@@ -48,11 +48,27 @@ function renderMatrix(){
  grid.innerHTML=html;
  grid.querySelectorAll('[data-session]').forEach(b=>b.addEventListener('click',()=>{setState(togglePath(state,b.dataset.session));}));
  const path=myPathSessions(state);
- $('path-items').innerHTML=path.length?path.map(s=>'<div class="path-item"><div><span class="tiny-label">'+esc(s.start)+'–'+esc(s.end)+' · '+esc(s.space)+'</span><strong>'+esc(s.title)+'</strong><p class="small">'+esc(state.portals.find(p=>p.id===s.portalId)?.name||'Portal')+'</p></div><button class="text-btn" data-remove="'+esc(s.id)+'">Leave</button></div>').join(''):'<p class="small">Choose activities on the matrix to weave your own day.</p>';
+ $('path-items').innerHTML=path.length?path.map(s=>'<div class="path-item"><div><span class="tiny-label">'+esc(s.start)+'–'+esc(s.end)+' · '+esc(s.space)+'</span><strong>'+esc(s.title)+'</strong><p class="small">'+esc(state.portals.find(p=>p.id===s.portalId)?.name||'Portal')+'</p>'+(s.patternId?'<p class="small">'+esc(state.patterns.find(p=>p.id===s.patternId)?.invitation||'')+'</p>':'')+'</div><button class="text-btn" data-remove="'+esc(s.id)+'">Leave</button></div>').join(''):'<p class="small">Choose activities on the matrix to weave your own day.</p>';
  $('path-warning').textContent=pathHasOverlap(state)?'Some choices overlap. Follow the Law of Two Feet: choose freely, and change your path as the day unfolds.':path.length?`${path.length} activity invitation${path.length===1?'':'s'} in My Path. You can change your mind.`:'';
  $('path-items').querySelectorAll('[data-remove]').forEach(b=>b.addEventListener('click',()=>setState(togglePath(state,b.dataset.remove))));
 }
-function render(){renderGraph();renderCards();renderDetail();renderDirectory();renderExchange();renderMatrix();}
+function renderPatterns(){
+ const list=state.patterns, f=$('pattern-schedule').elements, old=f.patternId.value, oldPortal=f.portalId.value;
+ const q=$('pattern-search').value.trim().toLowerCase();
+ const opts=list.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.title)+'</option>').join('');
+ f.patternId.innerHTML=opts; if(list.some(p=>p.id===old))f.patternId.value=old;
+ f.portalId.innerHTML='<option value="">Create a private sensory portal</option>'+state.portals.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');
+ if(state.portals.some(p=>p.id===oldPortal))f.portalId.value=oldPortal;
+ const related=$('pattern-form').elements.related, chosen=[...related.selectedOptions].map(o=>o.value);
+ related.innerHTML=opts;for(const o of related.options)o.selected=chosen.includes(o.value);
+ $('pattern-cards').innerHTML=list.filter(p=>Object.values(p).join(' ').toLowerCase().includes(q)).map(p=>'<article class="exchange-card" id="pattern-'+esc(p.id)+'"><span class="tiny-label">'+esc(p.status==='example'?'Illustrative example':'Unreviewed local draft')+' · '+esc(p.curator)+'</span><h3>'+esc(p.title)+'</h3>'+[['Context',p.context],['Tension',p.tension],['Sensory invitation',p.invitation],['Time / space',p.duration+' · '+p.space],['Reciprocity',p.reciprocity],['Access / consent',p.access]].map(([label,value])=>'<p><strong>'+label+':</strong> '+esc(value)+'</p>').join('')+'<p>Related: '+p.related.map(id=>'<button type="button" class="text-btn" data-related="'+esc(id)+'">'+esc(list.find(x=>x.id===id)?.title)+'</button>').join(' · ')+'</p><div class="button-row"><button class="button secondary" data-weave="'+esc(p.id)+'">Choose pattern</button>'+(p.status==='draft'?'<button class="text-btn" data-draft="'+esc(p.id)+'">Download draft</button>':'')+'</div></article>').join('')||'<p>No matching patterns.</p>';
+ $('pattern-cards').querySelectorAll('[data-weave]').forEach(b=>b.addEventListener('click',()=>{f.patternId.value=b.dataset.weave;setPatternSpace();f.space.focus();}));
+ $('pattern-cards').querySelectorAll('[data-related]').forEach(b=>b.addEventListener('click',()=>{$('pattern-search').value='';renderPatterns();$('pattern-'+b.dataset.related)?.scrollIntoView({block:'nearest'});}));
+ $('pattern-cards').querySelectorAll('[data-draft]').forEach(b=>b.addEventListener('click',()=>{const p=list.find(p=>p.id===b.dataset.draft);const submission={...p,related:p.related.map(id=>({id,title:list.find(x=>x.id===id)?.title}))};const url=URL.createObjectURL(new Blob([JSON.stringify(submission,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='rheo-pattern-'+p.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
+ if(!old&&!f.space.value)setPatternSpace();
+}
+function setPatternSpace(){const f=$('pattern-schedule').elements;f.space.value=state.patterns.find(p=>p.id===f.patternId.value)?.space||'';}
+function render(){renderGraph();renderCards();renderDetail();renderDirectory();renderExchange();renderMatrix();renderPatterns();}
 function modal(type){$('composer').hidden=false;$('modal-title').textContent=type==='portal'?'Create a portal':type==='session'?'Propose an activity':'Grow a connection';$('portal-form').hidden=type!=='portal';$('connection-form').hidden=type!=='link';$('session-form').hidden=type!=='session';$('form-error').textContent='';if(type==='link'){$('connection-form').elements.from.innerHTML=state.portals.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');$('connection-form').elements.to.innerHTML=$('connection-form').elements.from.innerHTML;$('connection-form').elements.from.value=selected;$('connection-form').elements.to.value=state.portals.find(p=>p.id!==selected)?.id||'';}else if(type==='session'){$('session-form').elements.portalId.innerHTML=state.portals.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');$('session-form').elements.portalId.value=selected||state.portals[0]?.id;$('session-form').elements.title.value='';$('session-form').elements.space.value='';$('session-form').elements.description.value='';}else $('portal-form').reset();setTimeout(()=>$('composer').querySelector('form:not([hidden]) input,form:not([hidden]) select')?.focus(),0);}
 function closeModal(){$('composer').hidden=true;}
 function prepare(){try{const p=portalById($('share-select').value);if(!p)throw new Error('Choose a shareable portal.');const item=makePortalToken(p);$('outgoing').value=item.text;$('wire-meta').textContent=item.byteLength+' UTF-8 bytes · '+item.framedBytes+' Bitchat TLV bytes';toast('Token ready. Copy it into Bitchat to send.');}catch(e){$('outgoing').value='';$('wire-meta').textContent='';toast(e.message);}}
@@ -60,6 +76,10 @@ function receive(){try{const p=parsePortalToken($('incoming').value);const resul
 function download(){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='rheo-mesh-v04-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 
 state=restore();
+$('pattern-search').addEventListener('input',renderPatterns);
+$('pattern-schedule').elements.patternId.addEventListener('change',setPatternSpace);
+$('pattern-schedule').addEventListener('submit',e=>{e.preventDefault();try{const f=e.target.elements;setState(schedulePattern(state,f.patternId.value,{portalId:f.portalId.value,start:f.start.value,end:f.end.value,space:f.space.value}));$('pattern-message').textContent='Added to My Path. You can leave or change your choice.';showTab('matrix');}catch(err){$('pattern-message').textContent=err.message;}});
+$('pattern-form').addEventListener('submit',e=>{e.preventDefault();try{const f=e.target.elements;const fields=['title','context','tension','invitation','duration','space','reciprocity','access','curator'];setState(addPattern(state,{...Object.fromEntries(fields.map(k=>[k,f[k].value])),related:[...f.related.selectedOptions].map(o=>o.value)}));e.target.reset();$('pattern-search').value='';renderPatterns();$('curator-message').textContent='Draft saved locally. Download it from the pattern card and email it for review. It has not been published.';}catch(err){$('curator-message').textContent=err.message;}});
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
 $('search').addEventListener('input',e=>{term=e.target.value;render();});
 for(const id of ['add-portal','add-portal-two'])$(id).addEventListener('click',()=>modal('portal'));
@@ -78,6 +98,6 @@ $('receive').addEventListener('click',receive);
 $('download').addEventListener('click',download);
 $('import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>180000)throw new Error('File exceeds 180 KB.');const incoming=validateState(JSON.parse(await file.text()));if(!window.confirm('Replace your current local mesh with this imported file? Existing edits will be lost.'))return;selected=incoming.portals[0]?.id||null;setState(incoming);$('file-result').textContent='Imported '+state.portals.length+' portals and '+state.links.length+' connections. Sources are not authenticated.';}catch(err){$('file-result').textContent=err.message;}});
 const requestedTab=new URLSearchParams(location.search).get('tab');
-if(['mycelium','portals','matrix','exchange','fairness'].includes(requestedTab))showTab(requestedTab);else render();
+if(['mycelium','portals','patterns','matrix','exchange','fairness'].includes(requestedTab))showTab(requestedTab);else render();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 if(!storageAvailable)toast('Storage unavailable. Export your mesh before leaving.');

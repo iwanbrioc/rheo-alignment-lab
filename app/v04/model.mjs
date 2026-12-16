@@ -1,4 +1,5 @@
 /** Rheo Mesh v0.4: illustrative graph and bounded local-first model. No AI and no network requests. */
+import {SEED_PATTERNS,validatePatterns,patternSessionDetails} from './patterns.mjs';
 export const CATEGORIES = ['Essentials', 'Belonging', 'Learning', 'Creativity', 'Nature', 'Purpose'];
 export const PORTAL_KINDS = ['Place', 'People', 'Resource', 'Activity', 'Skill'];
 export const SAMPLE_PORTALS = [
@@ -39,7 +40,7 @@ export const SAMPLE_SESSIONS = [
  ['p8','Care is a shared capacity','15:30','16:30','Quiet Room'],
  ['p10','Harvest, reflect and open new space','16:30','17:30','Assembly Circle']
 ].map(([portalId,title,start,end,space],i)=>({id:'s'+(i+1),portalId,title,start,end,space,description:'Fictional Open Space invitation — follow your curiosity, move when you need to.',demo:true}));
-export const sampleState=()=>({version:4,portals:SAMPLE_PORTALS.map(p=>({...p})),links:SAMPLE_LINKS.map(l=>({...l})),sessions:SAMPLE_SESSIONS.map(s=>({...s})),myPath:[]});
+export const sampleState=()=>({version:4,portals:SAMPLE_PORTALS.map(p=>({...p})),links:SAMPLE_LINKS.map(l=>({...l})),sessions:SAMPLE_SESSIONS.map(s=>({...s})),myPath:[],patterns:validatePatterns(SEED_PATTERNS)});
 const string=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.trim().length<=max;
 const simpleId=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,55}$/.test(v);
 export function validatePortal(p){
@@ -53,7 +54,7 @@ export function validateLink(l,ids){
 const validTime=t=>typeof t==='string'&&/^(?:0[0-9]|1[0-9]|2[0-3]):(?:00|30)$/.test(t);
 export function validateSession(session,ids){
  if(!session||!simpleId(session.id)||!ids.has(session.portalId)||!string(session.title,100)||!string(session.space,70)||!validTime(session.start)||!validTime(session.end)||session.start>=session.end||typeof session.description!=='string'||session.description.length>250)throw new Error('Time/space invitation is invalid.');
- return {id:session.id,portalId:session.portalId,title:session.title.trim(),start:session.start,end:session.end,space:session.space.trim(),description:session.description.trim(),demo:session.demo===true};
+ return {id:session.id,portalId:session.portalId,title:session.title.trim(),start:session.start,end:session.end,space:session.space.trim(),description:session.description.trim(),demo:session.demo===true,...(session.patternId===undefined?{}:{patternId:session.patternId})};
 }
 export function proposeSession(state,details){const ids=new Set(state.portals.map(p=>p.id));const next=validateSession({...details,id:nextId('s')},ids);return validateState({...state,sessions:[...state.sessions,next]});}
 export function togglePath(state,sessionId){if(!state.sessions.some(s=>s.id===sessionId))throw new Error('Invitation is no longer on the matrix.');const set=new Set(state.myPath);set.has(sessionId)?set.delete(sessionId):set.add(sessionId);return validateState({...state,myPath:[...set]});}
@@ -66,9 +67,27 @@ export function validateState(data){
  const sessions=(data.sessions??[]).map(s=>validateSession(s,ids));const sessionIds=new Set(sessions.map(s=>s.id));
  if(sessionIds.size!==sessions.length)throw new Error('Duplicate session IDs.');
  if((data.myPath??[]).some(id=>!sessionIds.has(id))||new Set(data.myPath??[]).size!==(data.myPath??[]).length)throw new Error('My Path references are invalid.');
- return {version:4,portals,links,sessions,myPath:[...(data.myPath??[])]};
+ const patterns=validatePatterns(data.patterns??SEED_PATTERNS);const patternIds=new Set(patterns.map(p=>p.id));
+ if(sessions.some(s=>s.patternId!==undefined&&!patternIds.has(s.patternId)))throw Error('Session refers to a missing sensory pattern.');
+ return {version:4,portals,links,sessions,myPath:[...(data.myPath??[])],patterns};
 }
 export function nextId(prefix){return prefix+Array.from(crypto.getRandomValues(new Uint8Array(9))).map(n=>n.toString(16).padStart(2,'0')).join('');}
 export function connect(state,from,to,relation){const ids=new Set(state.portals.map(p=>p.id));const link=validateLink({id:nextId('l'),from,to,relation},ids);return validateState({...state,links:[...state.links,link]});}
 export function newPortal(state,details){const n=state.portals.length;const angle=n*2.39996323;const r=180+40*Math.sin(n);const p=validatePortal({...details,id:nextId('p'),x:Math.round(465+Math.cos(angle)*r),y:Math.round(300+Math.sin(angle)*r)});return validateState({...state,portals:[...state.portals,p]});}
 export function portalConnections(state,id){return state.links.filter(l=>l.from===id||l.to===id);}
+
+export function addPattern(state,details){
+ const pattern={...details,id:nextId('pat'),status:'draft'};
+ return validateState({...state,patterns:[...state.patterns,pattern]});
+}
+export function schedulePattern(state,patternId,{portalId,start,end,space}){
+ const pattern=state.patterns.find(p=>p.id===patternId);
+ if(!pattern)throw Error('Choose an existing pattern.');
+ let next=state;
+ if(!portalId){
+  next=newPortal(state,{name:pattern.title.slice(0,70),description:pattern.invitation.slice(0,400),kind:'Activity',category:'Purpose',steward:'',shareable:false});
+  portalId=next.portals.at(-1).id;
+ }
+ next=proposeSession(next,patternSessionDetails(pattern,portalId,start,end,space));
+ return togglePath(next,next.sessions.at(-1).id);
+}

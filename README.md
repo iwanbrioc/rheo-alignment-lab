@@ -12,6 +12,10 @@ Start with [the v0.3 guide](docs/RHEO_MESH_V03.md) and
 The research baseline below is preserved. Its original interface is available
 at `app/guide/index.html`; frozen claims and evaluation material are unchanged.
 
+## Pattern language for human thriving (December 2026)
+
+The public v0.4 application now includes a [Pattern Language](app/v04/?tab=patterns): curator drafts, cross-referenced sensory invitations and composition in the Time/Space Matrix. See the [design specification](docs/PATTERN_LANGUAGE.md). The current library is local-first, with illustrative examples and manual email submission for review; a shared moderated commons is proposed, not live.
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
