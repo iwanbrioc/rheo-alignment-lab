@@ -18,6 +18,16 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
+      - name: Verify generated iOS scene manifest
+        run: |
+          npx --no-install expo config --type introspect --json > "$RUNNER_TEMP/rheo-expo-config.json"
+          node - "$RUNNER_TEMP/rheo-expo-config.json" <<'NODE'
+          const assert = require('node:assert/strict');
+          const config = require(process.argv[2]);
+          const manifest = config._internal.modResults.ios.infoPlist.UIApplicationSceneManifest;
+          assert.equal(manifest?.UIApplicationSupportsMultipleScenes, false);
+          assert.equal(manifest?.UISceneConfigurations?.UIWindowSceneSessionRoleApplication?.[0]?.UISceneDelegateClassName, 'EXExpoAppSceneDelegate');
+          NODE
       - run: npm run typecheck
       - run: npm run test:mesh
       - run: npx expo export --platform ios --output-dir dist-ios
