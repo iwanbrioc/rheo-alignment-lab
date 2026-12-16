@@ -20,6 +20,10 @@ The public v0.4 application now includes a [Pattern Language](app/v04/?tab=patte
 
 The [collective thriving research strand](docs/COLLECTIVE_THRIVING.md) translates ethnographic learning from Rainbow Gatherings into an inclusive, secular pattern language: 13 candidate patterns, reciprocal governance, safeguarding and anti-patterns, curator review and everyday-life research. It is a design knowledge-base entry, not a claim of validated outcomes or a change to the live app.
 
+## Asset-based community development (December 2026)
+
+The [ABCD design strand](docs/ASSET_BASED_COMMUNITY_DEVELOPMENT.md) introduces a private asset-discovery workshop in Portals and ten ABCD-inspired illustrative patterns. Discover local assets, explore their possible affordances and freely compose pathways; no automated matching, verified directory or obligation to contribute.
+
 ## v0.2 research baseline
 
 **Rheo** is a research prototype exploring whether the Reciprocal Wellbeing (RWB) model can function as a useful AI alignment heuristic and practical decision-mapping framework.
