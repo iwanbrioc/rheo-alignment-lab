@@ -25,6 +25,17 @@
     "production": {
       "autoIncrement": true,
       "distribution": "store"
+    },
+    "store-beta": {
+      "extends": "production",
+      "distribution": "store",
+      "ios": {
+        "resourceClass": "m-medium",
+        "image": "latest"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {
