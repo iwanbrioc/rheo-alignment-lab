@@ -38,6 +38,7 @@ import { emptyMesh, loadMesh, sampleState, saveMesh } from "./storage";
 import { pickMesh, shareMesh } from "./fileExchange";
 import { Button, Card, Choice, Field, palette, styles } from "./ui";
 import { Home } from "./Home";
+import { TrustHome } from "./TrustHome";
 import { Mycelium } from "./Mycelium";
 import { GeographicMap } from "./GeographicMap";
 import { useMeshSync } from "./sync/useMeshSync";
@@ -410,7 +411,15 @@ function Contents() {
             <Button secondary label="Dismiss" onPress={() => setMessage("")} />
           </View>
         ) : null}
-        {tab === "home" && (
+        {tab === "home" && (<>
+          <TrustHome onNearby={()=>setTab("exchange")} onSchedule={async item=>{
+            await commit(s=>{
+              const p=newPortal(s,{name:item.title,description:item.invitation,category:"Belonging",kind:"Activity",steward:"",shareable:false});
+              const next=proposeSession(p,{portalId:p.portals.at(-1)!.id,title:item.title,start:item.start,end:item.end,space:item.space,description:item.invitation});
+              return togglePath(next,next.sessions.at(-1)!.id);
+            });
+            setMessage("Private invitation added to My Path; no booking or notification.");setTab("matrix");
+          }}/>
           <Home
             state={state}
             position={position}
@@ -427,7 +436,7 @@ function Contents() {
               setForm("portal");
             }}
           />
-        )}
+        </>)}
         {tab === "mycelium" && (
           <>
             <Text style={styles.h2}>Your local map</Text>
