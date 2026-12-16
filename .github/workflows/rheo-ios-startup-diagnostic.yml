@@ -1,0 +1,61 @@
+name: Rheo iOS cold-launch diagnostic
+on:
+  push:
+    branches: [diagnostic/ios-startup-20261216]
+    paths: ['.github/workflows/rheo-ios-startup-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Prepare native iOS project
+        run: |
+          npm ci
+          CI=1 ./node_modules/.bin/expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+      - name: Build a Release app for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/Rheo.xcworkspace -scheme Rheo -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/rheo-ios-build" CODE_SIGNING_ALLOWED=NO \
+            build > "$RUNNER_TEMP/rheo-build.log" 2>&1 \
+            || { grep -i 'error:' "$RUNNER_TEMP/rheo-build.log" | tail -30; tail -40 "$RUNNER_TEMP/rheo-build.log"; exit 1; }
+          test -f "$RUNNER_TEMP/rheo-ios-build/Build/Products/Release-iphonesimulator/Rheo.app/Info.plist"
+      - name: Launch Rheo and verify it stays running
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available -j | node -e 'let s="";process.stdin.on("data",x=>s+=x).on("end",()=>{const entries=Object.entries(JSON.parse(s).devices).reverse();const phone=entries.filter(([runtime])=>runtime.includes(".iOS-")).flatMap(([,devices])=>devices).find(d=>d.name.startsWith("iPhone")&&d.isAvailable); if(!phone)process.exit(1);console.log(phone.udid)})')"
+          app="$RUNNER_TEMP/rheo-ios-build/Build/Products/Release-iphonesimulator/Rheo.app"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" org.rheo.mobile
+          sleep 12
+          if ! xcrun simctl spawn "$device" launchctl list | awk '$1 ~ /^[1-9][0-9]*$/ && $3 ~ /UIKitApplication:org[.]rheo[.]mobile([[]|$)/ {ok=1} END {exit !ok}'; then
+            xcrun simctl spawn "$device" log show --last 2m --style compact --predicate 'process == "Rheo" OR eventMessage CONTAINS "org.rheo.mobile"' | tail -100 || true
+            exit 1
+          fi
+          echo "Rheo process lived through the 12-second cold-launch window."
+          mkdir -p "$RUNNER_TEMP/rheo-startup"
+          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/rheo-startup/launch.png"
+      - name: Save screenshot from the clean simulator
+        uses: actions/upload-artifact@v4
+        with:
+          name: rheo-ios-cold-launch
+          path: ${{ runner.temp }}/rheo-startup/launch.png
+          retention-days: 2
