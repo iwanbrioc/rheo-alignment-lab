@@ -31,7 +31,7 @@ function renderCards(){const rows=filtered();$('portal-count').textContent=rows.
  $('portal-cards').querySelectorAll('[data-portal]').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.portal;render();}));
  $('filters').querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.category;render();}));
 }
-function renderDetail(){const p=portalById(selected);if(!p){$('detail').innerHTML='<p class="detail-empty">Select an idea to see its details and connections.</p>';return;}
+function renderDetail(){const p=portalById(selected);$('detail').dataset.guidePortal=p?.id||'';$('detail').dataset.guideShare=p?.shareable?'yes':'no';if(!p){$('detail').innerHTML='<p class="detail-empty">Select an idea to see its details and connections.</p>';return;}
  const links=related(p.id);$('detail').innerHTML='<div><span class="tiny-label">'+esc(p.kind)+' / '+esc(p.category)+'</span><h2>'+esc(p.name)+'</h2><p>'+esc(p.description)+'</p><p class="small">Steward: '+esc(p.steward||'Not specified')+'<br>Source: '+(p.received?'Received token · not verified':p.demo?'Fictional demonstration':'Created locally')+'<br>'+(p.shareable?'Marked shareable':'Not marked for sharing')+'</p><button id="share-selected" class="button secondary">Prepare for Bitchat ↗</button></div><div class="detail-links"><span class="eyebrow">RECORDED CONNECTIONS / '+links.length+'</span><ul>'+links.map(l=>{const other=portalById(l.from===p.id?l.to:l.from);return '<li><strong>'+esc(other?.name||'Unknown')+'</strong> — '+esc(l.relation)+'</li>';}).join('')+'</ul>'+(links.length?'':'<p class="small">No connections recorded yet.</p>')+'</div>';
  $('share-selected').addEventListener('click',()=>{showTab('exchange');$('share-select').value=p.id;prepare();});
 }
