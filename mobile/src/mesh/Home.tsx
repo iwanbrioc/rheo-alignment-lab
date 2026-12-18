@@ -23,12 +23,16 @@ export function Home({
   const [query, setQuery] = useState(""),
     [topic, setTopic] = useState<string | null>(null);
   const results = findPortals(state, { query, topic, position });
-  const [view, setView] = useState<"search" | "filters" | "results">("search");
+  const [view, setView] = useState<"menu" | "search" | "filters" | "results">("menu");
   const filters = view === "filters";
-  useStepBack(view === "search" ? false : view, () => setView("search"));
+  useStepBack(view === "menu" ? false : view, () => setView(view === "results" ? "search" : "menu"));
   return (
     <>
       <Text style={styles.title}>What do you need?</Text>
+      {view === "menu" && <>
+        <Button label="Search saved ideas" onPress={() => setView("search")} />
+        <Button secondary label="Filter results" onPress={() => setView("filters")} />
+      </>}
       {view === "search" && <>
       <Field
         ref={search}
@@ -40,7 +44,6 @@ export function Home({
         maxLength={120}
       />
       <Button label="Show saved ideas" onPress={() => setView("results")} />
-      <Button secondary label="Filter results" onPress={() => setView("filters")} />
       </>}
       {filters && <>
       <Text style={styles.label}>Essentials</Text>

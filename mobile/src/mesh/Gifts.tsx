@@ -220,7 +220,7 @@ export function Gifts({
                 {error}
               </Text>
             )}
-            <Button
+            {!question && <Button
               secondary
               label={
                 editing || error
@@ -232,7 +232,7 @@ export function Gifts({
               onPress={
                 editing || error ? close : () => void finish(["", "", ""])
               }
-            />
+            />}
           </>
         )}
         </ActionLimit>

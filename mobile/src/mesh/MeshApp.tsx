@@ -65,6 +65,7 @@ export default function MeshApp() {
   );
 }
 function Contents() {
+  const [mapSearch, setMapSearch] = useState(false);
   const [shareView, setShareView] = useState<"menu" | "nearby" | "files" | "map-file" | "token" | "device" | "backup">("menu");
   const [planView, setPlanView] = useState<"menu" | "private" | "activities">("menu");
   const [deck, setDeck] = useState<"edit" | null>(null);
@@ -391,6 +392,11 @@ function Contents() {
     setSection(next);
   };
   const returnRoute = () => {
+    if (tab === "portals") {
+      if (mapSearch) setMapSearch(false);
+      else setTab("mycelium");
+      return;
+    }
     if (tab === "matrix") {
       if (planView !== "menu") return setPlanView("menu");
       return toHome("plan-menu");
@@ -439,7 +445,7 @@ function Contents() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <ActionLimit key={tab + ":" + section + ":" + planView + ":" + shareView} onBack={home ? undefined : returnRoute} onPage={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}>
+        <ActionLimit key={tab + ":" + section + ":" + planView + ":" + shareView + ":" + mapSearch} onBack={home ? undefined : returnRoute} onPage={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}>
         {message ? (
           <View style={styles.notice}>
             <Text accessibilityLiveRegion="polite" style={styles.body}>
@@ -643,11 +649,11 @@ function Contents() {
         {tab === "portals" && (
           <>
             <Text style={styles.h2}>Local resources</Text>
-            <Field
-              label="Search resources"
-              value={query}
-              onChangeText={setQuery}
-            />
+            {mapSearch ? <>
+              <Field label="Search resources" value={query} onChangeText={setQuery} />
+              <Button label="Show results" onPress={() => setMapSearch(false)} />
+            </> : <>
+            <Button priority={10} label="Search resources" onPress={() => setMapSearch(true)} />
             <ScrollView horizontal>
               <View style={styles.row}>
                 {["All", ...categories].map((c) => (
@@ -664,6 +670,7 @@ function Contents() {
             {!visible.length && (
               <Text style={styles.body}>No resources match this view.</Text>
             )}
+            </>}
           </>
         )}
         {tab === "matrix" && (

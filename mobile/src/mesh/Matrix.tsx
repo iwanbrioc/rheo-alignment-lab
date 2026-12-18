@@ -14,13 +14,15 @@ export function Matrix({ state, onToggle, onPropose }: {
 }) {
   const [view, setView] = useState<"menu" | "browse" | "saved">("menu");
   const [selected, setSelected] = useState("");
+  const [chooseDate, setChooseDate] = useState(false);
   const [day, setDay] = useState(() => localDay());
   const [calendarMessage, setCalendarMessage] = useState("");
   const [adding, setAdding] = useState(false);
   const activity = state.sessions.find((s) => s.id === selected);
-  useStepBack(selected || (view === "menu" ? false : view), () => {
+  useStepBack((chooseDate && "calendar") || selected || (view === "menu" ? false : view), () => {
     if (!adding) {
-      if (selected) setSelected("");
+      if (chooseDate) setChooseDate(false);
+      else if (selected) setSelected("");
       else setView("menu");
     }
   });
@@ -46,11 +48,13 @@ export function Matrix({ state, onToggle, onPropose }: {
       <Text style={styles.body}>{activity.start}–{activity.end} · {activity.space}</Text>
       {activity.demo && <Text style={styles.small}>Example, not a real booking.</Text>}
       {activity.description && <Text style={styles.body}>{activity.description}</Text>}
-      <Button label={saved ? "Remove from my plan" : "Add to my plan"} onPress={() => onToggle(activity.id)} />
-      {saved && <>
+      {chooseDate ? <>
         <Field label="Calendar date (YYYY-MM-DD)" value={day} onChangeText={setDay} maxLength={10} />
         <Text style={styles.small}>Review the date and time in your calendar before saving. Removing it here does not delete a calendar entry.</Text>
-        <Button secondary disabled={adding} label={activity.demo ? "Preview sample in calendar" : "Add to calendar"} onPress={() => void addToCalendar(activity)} />
+        <Button disabled={adding} label={activity.demo ? "Preview sample in calendar" : "Open calendar"} onPress={() => void addToCalendar(activity)} />
+      </> : <>
+        <Button label={saved ? "Remove from my plan" : "Add to my plan"} onPress={() => onToggle(activity.id)} />
+        {saved && <Button secondary label="Add to calendar" onPress={() => setChooseDate(true)} />}
       </>}
       {!!calendarMessage && <Text accessibilityLiveRegion="polite" style={styles.body}>{calendarMessage}</Text>}
       {pathHasOverlap(state) && <Text style={styles.small}>Some of your chosen activities overlap.</Text>}
