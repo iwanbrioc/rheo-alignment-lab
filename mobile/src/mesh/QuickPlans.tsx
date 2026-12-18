@@ -1,3 +1,4 @@
+import { useStepBack } from "./ActionLimit";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -22,8 +23,10 @@ export async function addPlan(title: string, when: string) {
 }
 export function QuickPlans() {
   const [plans, setPlans] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useStepBack(!!selected, () => setSelected(null));
   useEffect(() => {
     read()
       .then(setPlans)
@@ -37,6 +40,7 @@ export function QuickPlans() {
     try {
       await AsyncStorage.setItem(key, JSON.stringify(next));
       setPlans(next);
+      setSelected(null);
       setError("");
     } catch {
       setError("Couldn’t remove this plan. Try again.");
@@ -44,7 +48,7 @@ export function QuickPlans() {
       setBusy(false);
     }
   }
-  if (!error && !plans.length) return null;
+
   return (
     <Card>
       <Text style={styles.h3}>Private plans</Text>
@@ -57,17 +61,15 @@ export function QuickPlans() {
           {error}
         </Text>
       )}
-      {plans.map((entry) => (
-        <View key={entry}>
-          <Text style={styles.body}>{entry}</Text>
-          <Button
-            secondary
-            disabled={busy}
-            label="Remove plan"
-            onPress={() => void remove(entry)}
-          />
-        </View>
+      {!plans.length && <Text style={styles.body}>No private steps saved yet.</Text>}
+      {!selected && plans.map((entry) => (
+        <Button key={entry} secondary label={entry} onPress={() => setSelected(entry)} />
       ))}
+      {selected && <View>
+        <Text style={styles.body}>{selected}</Text>
+        <Button secondary disabled={busy} label="Remove this step" onPress={() => void remove(selected)} />
+
+      </View>}
     </Card>
   );
 }

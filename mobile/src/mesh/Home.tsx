@@ -1,8 +1,9 @@
+import { useStepBack } from "./ActionLimit";
 import React, { useState, useRef } from "react";
 import { Text, View, Pressable, TextInput } from "react-native";
 import type { MeshState, Coordinate } from "./types";
 import { findPortals, needTopics } from "./discovery.mjs";
-import { Button, Choice, Field, styles, palette } from "./ui";
+import { ActionCardItem, Button, Choice, Field, styles, palette } from "./ui";
 export function Home({
   state,
   position,
@@ -22,20 +23,13 @@ export function Home({
   const [query, setQuery] = useState(""),
     [topic, setTopic] = useState<string | null>(null);
   const results = findPortals(state, { query, topic, position });
+  const [view, setView] = useState<"search" | "filters" | "results">("search");
+  const filters = view === "filters";
+  useStepBack(view === "search" ? false : view, () => setView("search"));
   return (
     <>
       <Text style={styles.title}>What do you need?</Text>
-      <View style={[styles.row, { marginBottom: 16 }]}>
-        <View style={{ flex: 1 }}>
-          <Button
-            label="Find what I need"
-            onPress={() => search.current?.focus()}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button secondary label="Offer help or lend something" onPress={onOffer} />
-        </View>
-      </View>
+      {view === "search" && <>
       <Field
         ref={search}
         label="Search resources"
@@ -45,6 +39,10 @@ export function Home({
         returnKeyType="search"
         maxLength={120}
       />
+      <Button label="Show saved ideas" onPress={() => setView("results")} />
+      <Button secondary label="Filter results" onPress={() => setView("filters")} />
+      </>}
+      {filters && <>
       <Text style={styles.label}>Essentials</Text>
       <View style={styles.row}>
         {needTopics.slice(0, 6).map((t) => (
@@ -52,7 +50,7 @@ export function Home({
             key={t.id}
             label={t.label}
             selected={topic === t.id}
-            onPress={() => setTopic(topic === t.id ? null : t.id)}
+            onPress={() => {setTopic(topic === t.id ? null : t.id); setView("results");}}
           />
         ))}
       </View>
@@ -65,7 +63,7 @@ export function Home({
             key={t.id}
             label={t.label}
             selected={topic === t.id}
-            onPress={() => setTopic(topic === t.id ? null : t.id)}
+            onPress={() => {setTopic(topic === t.id ? null : t.id); setView("results");}}
           />
         ))}
       </View>
@@ -86,6 +84,8 @@ export function Home({
           />
         )}
       </View>
+      </>}
+      {view === "results" && <>
       <Text style={[styles.h3, { marginTop: 20 }]}>
         {results.length}{" "}
         {results.length === 1 ? "possibility" : "possibilities"} recorded
@@ -97,8 +97,8 @@ export function Home({
           : "Location is optional. You can read what’s saved on this phone without internet."}
       </Text>
       {results.map(({ portal: p, distance }) => (
+        <ActionCardItem key={p.id} priority={5}>
         <Pressable
-          key={p.id}
           accessibilityRole="button"
           accessibilityLabel={`Open ${p.name}${distance !== null ? `, approximately ${distance.toFixed(1)} kilometres away` : ""}`}
           onPress={() => onSelect(p.id)}
@@ -132,6 +132,7 @@ export function Home({
             {!p.location ? " · Location not supplied" : ""}
           </Text>
         </Pressable>
+        </ActionCardItem>
       ))}
       {!results.length && (
         <View style={styles.card}>
@@ -144,10 +145,10 @@ export function Home({
             No matching resources saved on this phone. Try another term, connect
             with nearby phones, or share something you know.
           </Text>
-          <Button label="Connect with nearby phones" onPress={onNearby} />
           <Button secondary label="Offer help or lend something" onPress={onOffer} />
         </View>
       )}
+      </>}
     </>
   );
 }

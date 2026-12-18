@@ -53,7 +53,6 @@ export function Mycelium({
               fill={selected === p.id ? palette.gold : palette.green}
               stroke="white"
               strokeWidth={3}
-              onPress={() => onSelect(p.id)}
               accessibilityLabel={p.name}
             />
             <SvgText
@@ -62,7 +61,6 @@ export function Mycelium({
               fill="white"
               fontSize={15}
               textAnchor="middle"
-              onPress={() => onSelect(p.id)}
             >
               {i + 1}
             </SvgText>

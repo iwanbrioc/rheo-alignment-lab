@@ -8,6 +8,13 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from "react-native";
+import { useActionSlot } from "./ActionLimit";
+
+export function ActionCardItem({ children, priority }: { children: React.ReactNode; priority?: number }) {
+  const visible = useActionSlot(priority);
+  return visible ? <>{children}</> : null;
+}
+
 export const palette = {
   ink: "#153a33",
   muted: "#4f635a",
@@ -24,12 +31,16 @@ export function Button({
   onPress,
   secondary = false,
   disabled = false,
+  priority,
 }: {
   label: string;
   onPress: () => void;
   secondary?: boolean;
   disabled?: boolean;
+  priority?: number;
 }) {
+  const visible = useActionSlot(priority);
+  if (!visible) return null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -79,6 +90,8 @@ export function Choice({
   selected: boolean;
   onPress: () => void;
 }) {
+  const visible = useActionSlot();
+  if (!visible) return null;
   return (
     <Pressable
       accessibilityRole="button"

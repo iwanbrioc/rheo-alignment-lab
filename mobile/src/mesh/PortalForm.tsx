@@ -1,5 +1,6 @@
+import { useStepBack } from "./ActionLimit";
 import React, { useState } from "react";
-import { Switch, Text, View } from "react-native";
+import { Text } from "react-native";
 import type { Coordinate, Portal, PortalInput } from "./types";
 import { categories } from "./types";
 import { Button, Choice, Field, styles } from "./ui";
@@ -27,9 +28,9 @@ export function PortalForm({
     [lon, setLon] = useState(
       initial?.location ? String(initial.location.longitude) : "",
     ),
-    [shareable, setShareable] = useState(false),
     [error, setError] = useState(""),
-    [advanced, setAdvanced] = useState(false);
+    [advanced, setAdvanced] = useState<null | "menu" | "category" | "location" | "type">(null);
+  useStepBack(advanced ?? false, () => setAdvanced(advanced === "menu" ? null : "menu"));
   async function submit() {
     setError("");
     try {
@@ -56,7 +57,7 @@ export function PortalForm({
         category,
         kind,
         steward: steward.trim(),
-        shareable,
+        shareable: false,
         location,
       });
     } catch (e) {
@@ -74,8 +75,9 @@ export function PortalForm({
   return (
     <>
       <Text style={styles.title}>
-        {initial ? "Edit resource" : "Share a resource"}
+        {initial ? "Edit resource" : "Save a local offer"}
       </Text>
+      {!advanced && <>
       <Text style={styles.body}>
         A place, something useful, a skill or an invitation.
       </Text>
@@ -94,17 +96,6 @@ export function PortalForm({
         multiline
         maxLength={400}
       />
-      <Text style={styles.label}>What does it support?</Text>
-      <View style={styles.row}>
-        {categories.map((c) => (
-          <Choice
-            key={c}
-            label={categoryLabels[c]}
-            selected={category === c}
-            onPress={() => setCategory(c)}
-          />
-        ))}
-      </View>
       <Field
         label="Host or contact · optional"
         placeholder="A name, phone number or email you may share"
@@ -112,101 +103,52 @@ export function PortalForm({
         onChangeText={setSteward}
         maxLength={70}
       />
-      <Text style={styles.h3}>Location · optional</Text>
-      <Button
-        secondary
-        label="Use my approximate location"
-        onPress={() => {
-          void onLocate()
-            .then((p) => {
-              if (p) {
-                setLat(String(p.latitude));
-                setLon(String(p.longitude));
-              }
-            })
-            .catch((e) => setError(String(e)));
-        }}
-      />
-      <Text style={styles.small}>
-        {lat && lon
-          ? `${lat}, ${lon} · approximately 100 m when captured on this phone`
-          : "No location attached. Add only a place you have permission to locate."}
-      </Text>
-      {lat && lon && (
-        <Button
-          secondary
-          label="Remove location"
-          onPress={() => {
-            setLat("");
-            setLon("");
-          }}
-        />
-      )}
-      <Button
-        secondary
-        label={
-          advanced
-            ? "Hide extra options"
-            : "Extra options · exact location & type"
-        }
-        onPress={() => setAdvanced(!advanced)}
-      />
-      {advanced && (
-        <>
-          <Text style={styles.label}>Resource type</Text>
-          <View style={styles.row}>
-            {(
-              ["Place", "People", "Resource", "Activity", "Skill"] as const
-            ).map((k) => (
-              <Choice
-                key={k}
-                label={k}
-                selected={kind === k}
-                onPress={() => setKind(k)}
-              />
-            ))}
-          </View>
-          <Field
-            label="Latitude"
-            value={lat}
-            onChangeText={setLat}
-            keyboardType="numbers-and-punctuation"
-          />
-          <Field
-            label="Longitude"
-            value={lon}
-            onChangeText={setLon}
-            keyboardType="numbers-and-punctuation"
-          />
-        </>
-      )}
-      <View style={[styles.row, { marginTop: 16 }]}>
-        <Switch
-          accessibilityLabel="Allow nearby sharing including location and contact"
-          value={shareable}
-          onValueChange={setShareable}
-        />
-        <Text style={[styles.body, { flex: 1 }]}>Allow nearby sharing</Text>
-      </View>
-      <Text style={styles.small}>
-        {shareable
-          ? "Location, contact and access details can be carried to other phones when you join nearby sharing. Distributed copies cannot be recalled."
-          : "Saved only on this phone until you allow sharing. Editing also starts private."}
-      </Text>
+        <Button secondary label="Optional details" onPress={() => setAdvanced("menu")} />
+        <Text style={styles.small}>Saved only on this phone. Share it later from its details if you choose.</Text>
+      </>}
+      {advanced === "menu" && <>
+        <Text style={styles.h3}>Optional details</Text>
+        <Button label={"Category: " + categoryLabels[category]} onPress={() => setAdvanced("category")} />
+        <Button label={lat && lon ? "Review location" : "Add location"} onPress={() => setAdvanced("location")} />
+        <Button label={"Type: " + kind} onPress={() => setAdvanced("type")} />
+      </>}
+      {advanced === "category" && <>
+        <Text style={styles.h3}>What does it support?</Text>
+        {categories.map((c) => (
+          <Choice key={c} selected={category === c} label={categoryLabels[c]} onPress={() => {setCategory(c); setAdvanced("menu");}} />
+        ))}
+      </>}
+      {advanced === "type" && <>
+        <Text style={styles.h3}>What kind of offer is it?</Text>
+        {(["Place", "People", "Resource", "Activity", "Skill"] as const).map((k) => (
+          <Choice key={k} selected={kind === k} label={k} onPress={() => {setKind(k); setAdvanced("menu");}} />
+        ))}
+      </>}
+      {advanced === "location" && <>
+        <Text style={styles.h3}>Location is optional</Text>
+        <Text style={styles.small}>Attach only a place you have permission to locate.</Text>
+        <Field label="Latitude" value={lat} onChangeText={setLat} keyboardType="numbers-and-punctuation" />
+        <Field label="Longitude" value={lon} onChangeText={setLon} keyboardType="numbers-and-punctuation" />
+        <Button secondary label="Use my approximate location" onPress={() => {
+          void onLocate().then((p) => {
+            if (p) {setLat(String(p.latitude)); setLon(String(p.longitude));}
+          }).catch((e) => setError(String(e)));
+        }} />
+        {!!(lat || lon) && <Button secondary label="Remove location" onPress={() => {setLat(""); setLon("");}} />}
+      </>}
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
           {error}
         </Text>
       ) : null}
-      <Button
+      {!advanced && <Button
         disabled={busy}
-        label={
-          busy ? "Saving…" : shareable ? "Save for sharing" : "Save privately"
-        }
+        priority={30}
+        label={busy ? "Saving…" : "Save privately"}
         onPress={() => {
           void submit();
         }}
-      />
+      />}
     </>
   );
 }
