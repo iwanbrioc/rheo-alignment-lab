@@ -1,1 +1,16 @@
-{"name":"Rheo Mesh · A living commons","short_name":"Rheo Mesh","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#f5f6ee","theme_color":"#122a25","icons":[]}
+{
+  "name": "Rheo Mesh \u00b7 A living commons",
+  "short_name": "Rheo Mesh",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6ee",
+  "theme_color": "#122a25",
+  "icons": [
+    {
+      "src": "../../assets/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}
