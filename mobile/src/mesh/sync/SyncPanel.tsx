@@ -41,7 +41,7 @@ export function SyncPanel({
           }
           Alert.alert(
             "Join the nearby data mesh?",
-            "Records marked shareable, including their coordinates and steward labels, become readable by nearby peers and may be carried onwards. Private portals, My Path and your current GPS position stay on this phone. Received records remain unverified. Keep Rheo open for exchanges; iOS can pause it in the background.",
+            "Records marked shareable, including their coordinates and steward labels, become readable by nearby peers and may be carried onwards. Private resources, My Day and your current GPS position stay on this phone. Received records remain unverified. Keep Rheo open for exchanges; iOS can pause it in the background.",
             [
               { text: "Cancel", style: "cancel" },
               {

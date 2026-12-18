@@ -17,7 +17,7 @@ export function OfflineMap({ state, position, onSelect }: { state: MeshState; po
   return <View style={styles.card}>
     <Text style={styles.h3}>Offline geographic mesh</Text>
     <Text style={styles.small}>North ↑ · saved positions and relationships · no street tiles needed</Text>
-    <Svg viewBox="0 0 940 560" width="100%" height={280} accessibilityLabel="Offline geographic map of saved portals. North is up; lines are relationships, not travel routes.">
+    <Svg viewBox="0 0 940 560" width="100%" height={280} accessibilityLabel="Offline geographic map of saved resources. North is up; lines are relationships, not travel routes.">
       {[0, 1, 2, 3, 4].map(i => <React.Fragment key={i}>
         <Line x1={80 + i * 195} x2={80 + i * 195} y1={40} y2={510} stroke="#d5dfce" />
         <Line x1={80} x2={860} y1={55 + i * 112} y2={55 + i * 112} stroke="#d5dfce" />
@@ -39,7 +39,7 @@ export function OfflineMap({ state, position, onSelect }: { state: MeshState; po
         </React.Fragment>;
       })}
     </Svg>
-    {!pins.length && <Text style={styles.body}>Saved geographic portals will appear here even without an internet connection. No locations have been supplied yet.</Text>}
+    {!pins.length && <Text style={styles.body}>Saved locations will appear here even without an internet connection. No locations have been supplied yet.</Text>}
     <Text style={styles.small}>Centre {area.latitude.toFixed(3)}, {area.longitude.toFixed(3)} · geographic schematic; axes are scaled to fit. Lines do not show safe access or walking routes. Purple pins are fictional examples.</Text>
     {pins.map((p, i) => <Text key={p.id} style={styles.small} onPress={() => onSelect(p.id)} accessibilityRole="button">{i + 1}. {p.demo ? 'Illustrative · ' : ''}{p.name}</Text>)}
   </View>;

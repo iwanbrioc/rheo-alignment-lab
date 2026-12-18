@@ -26,7 +26,7 @@ export function Mycelium({
         viewBox="0 0 940 620"
         width="100%"
         height={290}
-        accessibilityLabel="Conceptual mycelium of portals and explicitly recorded relationships"
+        accessibilityLabel="Community network of resources and explicitly recorded relationships"
       >
         {state.links.map((l) => {
           const a = byId.get(l.from),
@@ -71,7 +71,7 @@ export function Mycelium({
       </Svg>
       {!state.portals.length && (
         <Text style={[styles.body, { padding: 22, textAlign: "center" }]}>
-          Your first portal can open a pathway. Add a place, skill, resource or
+          Add a place, skill, resource or
           invitation.
         </Text>
       )}

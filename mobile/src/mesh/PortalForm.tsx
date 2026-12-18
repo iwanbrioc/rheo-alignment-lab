@@ -60,7 +60,7 @@ export function PortalForm({
         location,
       });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save this portal.");
+      setError(e instanceof Error ? e.message : "Could not save this resource.");
     }
   }
   const categoryLabels = {

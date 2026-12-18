@@ -114,12 +114,12 @@ export function Matrix({
       ) : (
         <Card>
           <Text style={styles.body}>
-            No activities yet. Propose one when you have a portal and a place to
+            No activities yet. Propose one when you have a resource and a place to
             gather.
           </Text>
         </Card>
       )}
-      <Text style={styles.h2}>My Path</Text>
+      <Text style={styles.h2}>My Day</Text>
       <Field
         label="Calendar date (YYYY-MM-DD)"
         value={day}
@@ -163,14 +163,14 @@ export function Matrix({
           />
           <Button
             secondary
-            label="Remove from My Path"
+            label="Remove from My Day"
             onPress={() => onToggle(s.id)}
           />
         </Card>
       ))}
       {!state.myPath.length && (
         <Text style={styles.body}>
-          Select an activity to shape your day. My Path stays private when you
+          Select an activity to shape your day. My Day stays private when you
           share the mesh.
         </Text>
       )}

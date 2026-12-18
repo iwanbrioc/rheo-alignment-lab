@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   KeyboardAvoidingView,
   Keyboard,
   Linking,
@@ -37,6 +36,10 @@ import {
 import { emptyMesh, loadMesh, sampleState, saveMesh } from "./storage";
 import { pickMesh, shareMesh } from "./fileExchange";
 import { Button, Card, Choice, Field, palette, styles } from "./ui";
+import { Brand } from "./Brand";
+import { Gifts } from "./Gifts";
+import { QuickPlans } from "./QuickPlans";
+import { radioLabel } from "./welcome.mjs";
 import { Home } from "./Home";
 import { TrustHome } from "./TrustHome";
 import { Mycelium } from "./Mycelium";
@@ -60,6 +63,11 @@ export default function MeshApp() {
   );
 }
 function Contents() {
+  const [deck, setDeck] = useState<"first" | "edit" | null>("first");
+  const closeDeck = useCallback(() => setDeck(null), []);
+  const [section, setSection] = useState<"menu" | "find" | "meet" | "ready">(
+    "menu",
+  );
   const [state, setState] = useState<MeshState | null>(null),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
@@ -82,7 +90,7 @@ function Contents() {
   }, [selected]);
   useEffect(() => {
     mainScroll.current?.scrollTo({ y: 0, animated: false });
-  }, [tab]);
+  }, [tab, section, deck]);
   const current = useRef<MeshState | null>(null),
     locked = useRef(false),
     locating = useRef(false);
@@ -151,7 +159,7 @@ function Contents() {
       };
       setPosition(p);
       setMessage(
-        "Your approximate location is on this device only. It is not attached to a portal unless you save it there.",
+        "Your approximate location is on this device only. It is not attached to a resource unless you save it there.",
       );
       return p;
     } catch (e) {
@@ -176,7 +184,7 @@ function Contents() {
     if (state?.portals.length)
       Alert.alert(
         "Replace this local mesh with the sample?",
-        "Your current portals and My Path would be replaced. Make a private backup first if you need them. Older Rheo decision notes are unaffected.",
+        "Your current resources and scheduled activities would be replaced. Make a private backup first if you need them. Older Rheo decision notes are unaffected.",
         [
           { text: "Cancel", style: "cancel" },
           {
@@ -198,7 +206,7 @@ function Contents() {
       setBusy(false);
       await commit((s) => mergeMesh(s, incoming));
       setMessage(
-        "Map merged. Received claims and locations are unverified; check with the steward before relying on them. My Path was kept private.",
+        "Map merged. Received claims and locations are unverified; check with the steward before relying on them. My Day was kept private.",
       );
     } catch (e) {
       notify(e);
@@ -212,7 +220,7 @@ function Contents() {
       if (!backup) return;
       Alert.alert(
         "Restore your private mesh?",
-        `This replaces the current mesh with ${backup.portals.length} portals and ${backup.myPath.length} chosen activities. Restore only your own trusted backup. Earlier Rheo notes are unaffected.`,
+        `This replaces the current mesh with ${backup.portals.length} resources and ${backup.myPath.length} chosen activities. Restore only your own trusted backup. Earlier Rheo notes are unaffected.`,
         [
           { text: "Cancel", style: "cancel" },
           {
@@ -235,7 +243,7 @@ function Contents() {
   function privateBackup() {
     Alert.alert(
       "Back up private information?",
-      "This file includes private portals, exact coordinates you entered, and My Path. Share or store it only somewhere you trust.",
+      "This file includes private resources, exact coordinates you entered, and My Day. Share or store it only somewhere you trust.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -250,7 +258,7 @@ function Contents() {
   async function shareToken(portal: Portal) {
     try {
       const token = makePortalToken(portal);
-      await Share.share({ message: token.text, title: "Rheo portal token" });
+      await Share.share({ message: token.text, title: "Rheo resource token" });
     } catch (e) {
       notify(e);
     }
@@ -269,7 +277,7 @@ function Contents() {
   }
   function removePortal(portal: Portal) {
     Alert.alert(
-      "Remove this portal?",
+      "Remove this resource?",
       "Its connections and activities will also be removed from this local mesh. Distributed copies cannot be erased remotely.",
       [
         { text: "Cancel", style: "cancel" },
@@ -302,6 +310,7 @@ function Contents() {
       ],
     );
   }
+  if (deck) return <Gifts editing={deck === "edit"} close={closeDeck} />;
   if (!state)
     return (
       <View style={styles.content}>
@@ -325,7 +334,7 @@ function Contents() {
         ) : (
           <>
             <ActivityIndicator color={palette.green} />
-            <Text style={styles.body}>Opening your local mesh…</Text>
+            <Text style={styles.body}>Opening your local map…</Text>
           </>
         )}
       </View>
@@ -384,18 +393,10 @@ function Contents() {
           alignItems: "center",
         }}
       >
-        <Image
-          source={require("../../assets/brand/icon.png")}
-          style={{ width: 36, height: 36, borderRadius: 8 }}
-          accessible={false}
-        />
-        <Text
-          style={{ fontFamily: "Georgia", fontSize: 32, color: palette.ink }}
-        >
-          rheo
-        </Text>
-        <Text style={styles.small}>
-          {sync.status.active ? "Nearby sharing on" : "Works offline"}
+        <Brand />
+        <Text style={[styles.small, { flexShrink: 1, textAlign: "right" }]}>
+          {radioLabel(sync.status)}
+          {sync.lastReceived && "\nLast received " + sync.lastReceived.toLocaleString()}
         </Text>
       </View>
       <ScrollView
@@ -411,32 +412,113 @@ function Contents() {
             <Button secondary label="Dismiss" onPress={() => setMessage("")} />
           </View>
         ) : null}
-        {tab === "home" && (<>
-          <TrustHome onNearby={()=>setTab("exchange")} onSchedule={async item=>{
-            await commit(s=>{
-              const p=newPortal(s,{name:item.title,description:item.invitation,category:"Belonging",kind:"Activity",steward:"",shareable:false});
-              const next=proposeSession(p,{portalId:p.portals.at(-1)!.id,title:item.title,start:item.start,end:item.end,space:item.space,description:item.invitation});
-              return togglePath(next,next.sessions.at(-1)!.id);
-            });
-            setMessage("Private invitation added to My Path; no booking or notification.");setTab("matrix");
-          }}/>
-          <Home
-            state={state}
-            position={position}
-            onLocate={() => {
-              void locate();
-            }}
-            onSelect={(id) => {
-              Keyboard.dismiss();
-              setSelected(id);
-            }}
-            onNearby={() => setTab("exchange")}
-            onOffer={() => {
-              setEditing(null);
-              setForm("portal");
-            }}
-          />
-        </>)}
+        {tab === "home" && (
+          <>
+            {section === "menu" ? (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>
+                  Your neighbourhood
+                </Text>
+                <Text style={styles.body}>
+                  Explore what’s on this phone or start with a small gesture.
+                </Text>
+                <Button
+                  label="What do you need?"
+                  onPress={() => setSection("find")}
+                />
+                <Button
+                  secondary
+                  label="What could you offer?"
+                  onPress={() => {
+                    setEditing(null);
+                    setForm("portal");
+                  }}
+                />
+                <Button
+                  secondary
+                  label="Meet your neighbours"
+                  onPress={() => setSection("meet")}
+                />
+                <Button
+                  secondary
+                  label="Get ready together"
+                  onPress={() => setSection("ready")}
+                />
+                <Card>
+                  <Text style={styles.small}>
+                    Private reflections · Head, hand and heart
+                  </Text>
+                  <Button
+                    secondary
+                    label="My gifts"
+                    onPress={() => setDeck("edit")}
+                  />
+                </Card>
+              </>
+            ) : (
+              <Button
+                secondary
+                label="Back to Find"
+                onPress={() => setSection("menu")}
+              />
+            )}
+            {(section === "meet" || section === "ready") && (
+              <TrustHome
+                mode={section}
+                onPlanned={() => {
+                  setMessage(
+                    "Private plan saved on this phone. No one was notified.",
+                  );
+                  setTab("matrix");
+                }}
+                onNearby={() => setTab("exchange")}
+                onSchedule={async (item) => {
+                  await commit((s) => {
+                    const p = newPortal(s, {
+                      name: item.title,
+                      description: item.invitation,
+                      category: "Belonging",
+                      kind: "Activity",
+                      steward: "",
+                      shareable: false,
+                    });
+                    const next = proposeSession(p, {
+                      portalId: p.portals.at(-1)!.id,
+                      title: item.title,
+                      start: item.start,
+                      end: item.end,
+                      space: item.space,
+                      description: item.invitation,
+                    });
+                    return togglePath(next, next.sessions.at(-1)!.id);
+                  });
+                  setMessage(
+                    "Private invitation added to My Day; no booking or notification.",
+                  );
+                  setTab("matrix");
+                }}
+              />
+            )}
+            {section === "find" && (
+              <Home
+                state={state}
+                position={position}
+                onLocate={() => {
+                  void locate();
+                }}
+                onSelect={(id) => {
+                  Keyboard.dismiss();
+                  setSelected(id);
+                }}
+                onNearby={() => setTab("exchange")}
+                onOffer={() => {
+                  setEditing(null);
+                  setForm("portal");
+                }}
+              />
+            )}
+          </>
+        )}
         {tab === "mycelium" && (
           <>
             <Text style={styles.h2}>Your local map</Text>
@@ -458,7 +540,7 @@ function Contents() {
             </View>
             <View style={[styles.row, { marginBottom: 12 }]}>
               <Choice
-                label="Network"
+                label="Community network"
                 selected={mode === "network"}
                 onPress={() => setMode("network")}
               />
@@ -489,7 +571,7 @@ function Contents() {
             {visible.length > 12 && (
               <Button
                 secondary
-                label={`View all ${visible.length} portals`}
+                label={`View all ${visible.length} resources`}
                 onPress={() => setTab("portals")}
               />
             )}
@@ -497,9 +579,9 @@ function Contents() {
         )}
         {tab === "portals" && (
           <>
-            <Text style={styles.h2}>A portal is an invitation.</Text>
+            <Text style={styles.h2}>Local resources</Text>
             <Field
-              label="Search portals"
+              label="Search resources"
               value={query}
               onChangeText={setQuery}
             />
@@ -517,18 +599,21 @@ function Contents() {
             </ScrollView>
             {visible.map(portalCard)}
             {!visible.length && (
-              <Text style={styles.body}>No portals match this view.</Text>
+              <Text style={styles.body}>No resources match this view.</Text>
             )}
           </>
         )}
         {tab === "matrix" && (
-          <Matrix
-            state={state}
-            onToggle={(id) => {
-              void commit((s) => togglePath(s, id)).catch(notify);
-            }}
-            onPropose={() => setForm("session")}
-          />
+          <>
+            <QuickPlans />
+            <Matrix
+              state={state}
+              onToggle={(id) => {
+                void commit((s) => togglePath(s, id)).catch(notify);
+              }}
+              onPropose={() => setForm("session")}
+            />
+          </>
         )}
         {tab === "exchange" && (
           <>
@@ -537,9 +622,9 @@ function Contents() {
             <Card>
               <Text style={styles.h3}>Exchange a shared mesh</Text>
               <Text style={styles.body}>
-                {sharedMesh(state).portals.length} portals are marked shareable.
-                Export excludes private portals, links to them, their
-                activities, and your My Path.
+                {sharedMesh(state).portals.length} resources are marked
+                shareable. Export excludes private resources, links to them,
+                their activities, and your My Day.
               </Text>
               <Button
                 disabled={busy}
@@ -566,7 +651,7 @@ function Contents() {
             <Card>
               <Text style={styles.h3}>Receive a text token</Text>
               <Field
-                label="Paste a RHEO4 portal token"
+                label="Paste a RHEO4 resource token"
                 value={tokenInput}
                 onChangeText={setTokenInput}
                 multiline
@@ -575,13 +660,13 @@ function Contents() {
               <Button
                 secondary
                 disabled={busy || !tokenInput.trim()}
-                label="Import portal token"
+                label="Import resource token"
                 onPress={() => {
                   void receiveToken();
                 }}
               />
               <Text style={styles.small}>
-                A token carries a short portal description, not proof of
+                A token carries a short resource description, not proof of
                 identity, consent or trust. Existing conflicting records are not
                 overwritten.
               </Text>
@@ -613,7 +698,7 @@ function Contents() {
                 onPress={() => {
                   setPosition(null);
                   setMessage(
-                    "Your transient map position has been removed. Coordinates deliberately saved in portals are unchanged.",
+                    "Your transient map position has been removed. Coordinates deliberately saved in resources are unchanged.",
                   );
                 }}
               />
@@ -655,7 +740,7 @@ function Contents() {
               onPress={() =>
                 Alert.alert(
                   "Erase this local mesh?",
-                  "This deletes this mesh and My Path from this device. Your earlier Rheo decisions and keychain are unaffected. Back up first if needed.",
+                  "This deletes the local map and scheduled activities. Private gifts, quick plans and trust reminders remain on this phone. Your earlier Rheo decisions and keychain are unaffected. Back up first if needed.",
                   [
                     { text: "Cancel", style: "cancel" },
                     {
@@ -700,6 +785,7 @@ function Contents() {
             accessibilityState={{ selected: tab === id }}
             onPress={() => {
               Keyboard.dismiss();
+              if (id === "home") setSection("menu");
               setTab(id);
             }}
             style={{
@@ -772,7 +858,7 @@ function Contents() {
                     <Card>
                       <Text style={styles.eyebrow}>
                         {selectedPortal.category} ·{" "}
-                        {selectedPortal.demo ? "ILLUSTRATIVE" : "PORTAL"}
+                        {selectedPortal.demo ? "ILLUSTRATIVE" : "RESOURCE"}
                       </Text>
                       <Text style={styles.h2}>{selectedPortal.name}</Text>
                       <Text style={styles.body}>
@@ -857,7 +943,7 @@ function Contents() {
                         label={
                           managePortal
                             ? "Hide management options"
-                            : "Manage this portal"
+                            : "Manage this resource"
                         }
                         onPress={() => setManagePortal(!managePortal)}
                       />
@@ -868,8 +954,8 @@ function Contents() {
                             disabled={busy}
                             label={
                               selectedPortal.shareable
-                                ? "Make this portal private"
-                                : "Allow sharing this portal and its location"
+                                ? "Make this resource private"
+                                : "Allow sharing this resource and its location"
                             }
                             onPress={() => {
                               const next = !selectedPortal.shareable;
@@ -885,7 +971,7 @@ function Contents() {
                               };
                               if (next)
                                 Alert.alert(
-                                  "Allow this portal to be shared?",
+                                  "Allow this resource to be shared?",
                                   "The shared record includes any coordinates and steward label. Only share details you have permission to distribute.",
                                   [
                                     { text: "Cancel", style: "cancel" },
@@ -912,7 +998,7 @@ function Contents() {
                             <Button
                               secondary
                               disabled={busy}
-                              label="Edit portal / map position"
+                              label="Edit resource / map position"
                               onPress={() => {
                                 setEditing(selectedPortal);
                                 setForm("portal");
@@ -922,7 +1008,7 @@ function Contents() {
                           <Button
                             secondary
                             disabled={busy}
-                            label="Remove portal"
+                            label="Remove resource"
                             onPress={() => removePortal(selectedPortal)}
                           />
                         </>
@@ -949,7 +1035,7 @@ function Contents() {
                     );
                     setForm(null);
                     setEditing(null);
-                    setMessage("Portal saved on this device.");
+                    setMessage("Resource saved on this device.");
                   }}
                 />
               )}

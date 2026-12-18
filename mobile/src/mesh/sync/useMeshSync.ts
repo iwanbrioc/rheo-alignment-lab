@@ -7,6 +7,7 @@ const KEY = '@rheo/radio-records/v1';
 const initialStatus: RadioStatus = { active: false, bluetooth: 'stopped', bluetoothLinks: 0, wifiPeers: 0 };
 
 export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshState) => MeshState) => Promise<void>) {
+  const [lastReceived, setLastReceived] = useState<Date | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
   const [status, setStatus] = useState(initialStatus);
@@ -67,6 +68,7 @@ export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshSt
       try { rememberOwners(owners.current, record); await commitRef.current(local => applyRecord(local, saved.current, record, Date.now(), owners.current)); }
       catch (error) { status = 'held'; reason = error instanceof Error ? error.message : String(error); }
       await persist([...saved.current, {...record, status, reason}]);
+      if (status === 'accepted') setLastReceived(new Date());
       setMessage(status === 'accepted' ? 'Received map data saved on this phone. Claims remain unverified.' : 'A received revision was held for review. Your existing map was kept.');
       if (status === 'accepted' && active.current) {
         const wire = relayWire(record); if (wire) await nativeMesh?.send(wire);
@@ -128,5 +130,5 @@ export function useMeshSync(state: MeshState | null, commit: (update: (s: MeshSt
       setMessage('Held records checked again. Unresolved conflicts remain held.');
     });
   }
-  return { available: Boolean(nativeMesh), ready, enabled, status, message, records, start, stop, clear, retryHeld };
+  return { lastReceived, available: Boolean(nativeMesh), ready, enabled, status, message, records, start, stop, clear, retryHeld };
 }

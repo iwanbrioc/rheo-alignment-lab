@@ -22,7 +22,7 @@ export function ConnectionForm({
         Describe a relationship you know about. A line is not a trust
         endorsement or a travel route.
       </Text>
-      <Text style={styles.label}>From portal</Text>
+      <Text style={styles.label}>From resource</Text>
       <View style={styles.row}>
         {state.portals.map((p) => (
           <Choice
@@ -33,7 +33,7 @@ export function ConnectionForm({
           />
         ))}
       </View>
-      <Text style={styles.label}>To portal</Text>
+      <Text style={styles.label}>To resource</Text>
       <View style={styles.row}>
         {state.portals
           .filter((p) => p.id !== from)
@@ -84,7 +84,7 @@ export function SessionForm({
   return (
     <>
       <Text style={styles.h2}>Propose an activity</Text>
-      <Text style={styles.label}>At which portal?</Text>
+      <Text style={styles.label}>At which resource?</Text>
       <View style={styles.row}>
         {state.portals.map((p) => (
           <Choice

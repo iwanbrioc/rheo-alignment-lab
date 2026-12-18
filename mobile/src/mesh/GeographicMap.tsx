@@ -44,7 +44,7 @@ export function GeographicMap({
         <Text style={styles.h3}>See the mycelium on a real map.</Text>
         <Text style={styles.body}>
           {Platform.OS === "ios" ? "Apple Maps" : "Google Maps"} supplies the
-          basemap and can receive the area you view. Real portals use deliberately supplied coordinates. With your permission,
+          basemap and can receive the area you view. Resources use deliberately supplied coordinates. With your permission,
           fictional sample pins can be overlaid around your approximate area. Network view remains
           available offline.
         </Text>
@@ -58,7 +58,7 @@ export function GeographicMap({
       <View style={styles.card}>
         <Text style={styles.body}>
           This Android build has no configured Google Maps key. Network view and
-          portal coordinates still work. iPhone uses Apple Maps.
+          resource coordinates still work. iPhone uses Apple Maps.
         </Text>
       </View>
     );
@@ -82,7 +82,7 @@ export function GeographicMap({
           showsMyLocationButton={false}
           toolbarEnabled={false}
           onMapReady={() => setReady(true)}
-          accessibilityLabel="Geographic portal map. Lines are relationships, not routes."
+          accessibilityLabel="Geographic resource map. Lines are relationships, not routes."
         >
           {portals.map((p) => (
             <Marker
@@ -128,7 +128,7 @@ export function GeographicMap({
         </MapView>
       </View>
       <Text style={styles.small}>
-        {portals.length} located portals · {lines.length} mapped connections.
+        {portals.length} located resources · {lines.length} mapped connections.
         Lines are not walking routes or evidence of safe access.
       </Text>
       {!ready && (
@@ -146,7 +146,7 @@ export function GeographicMap({
       )}
       {!portals.length && !samples.length && (
         <Text style={styles.body}>
-          No real portal locations yet. Add coordinates to a portal you know;
+          No saved locations yet. Add coordinates to a resource you know;
           use “Use my area” to preview fictional samples around you.
         </Text>
       )}
@@ -154,7 +154,7 @@ export function GeographicMap({
         <Button secondary label="Use my area" onPress={onLocate} />
         <Button
           secondary
-          label="Fit portals"
+          label="Fit resources"
           disabled={!(portals.length + samples.length) || !ready}
           onPress={() =>
             map.current?.fitToCoordinates(
