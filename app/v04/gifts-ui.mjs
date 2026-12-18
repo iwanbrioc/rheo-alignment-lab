@@ -8,7 +8,7 @@ function openGifts(){
  profile=readGifts(storage);
  for(const key of GIFT_FIELDS)form.elements[key].value=profile.notes[key];
  $('gifts-delete').hidden=profile.status!=='saved';
- $('gifts-skip').textContent=profile.status==='saved'?'Close without changes':'Explore without registering';
+ $('gifts-skip').textContent=profile.status==='saved'?'Close without changes':'Skip for now';
  status.textContent='';
  dialog.showModal();
 }
@@ -28,8 +28,8 @@ form.addEventListener('submit',e=>{
 });
 $('gifts-delete').addEventListener('click',()=>{
  if(!window.confirm('Delete the gift notes saved in this browser? Other portals and pathways will not change.'))return;
- try{skipGifts(storage);profile=readGifts(storage);form.reset();$('gifts-delete').hidden=true;$('gifts-skip').textContent='Explore without registering';status.textContent='Your saved gift notes have been deleted.';}
+ try{skipGifts(storage);profile=readGifts(storage);form.reset();$('gifts-delete').hidden=true;$('gifts-skip').textContent='Skip for now';status.textContent='Your saved gift notes have been deleted.';}
  catch{status.textContent='Unable to delete the saved notes. Clear this site’s browser data if needed.';}
 });
 const params=new URLSearchParams(location.search);
-if(params.get('welcome')==='gifts'||(profile.status==='new'&&!params.has('tab')&&!location.hash))openGifts();
+if(params.get('welcome')==='gifts')openGifts();

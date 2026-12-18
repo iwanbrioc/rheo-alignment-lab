@@ -1,4 +1,4 @@
-const CACHE = 'rheo-mesh-v04-20261218-lotus';
+const CACHE = 'rheo-mesh-v04-20261218-plain-language';
 const ASSETS = ['../../assets/lotus.svg', '../../assets/wordmark.png', '../../assets/icon.png', '../../assets/favicon-lotus.svg', '../../apple-touch-icon.png', './', './index.html', './style.css', './veil.css', './app.mjs', './model.mjs', './patterns.mjs', './gifts.mjs', './gifts-ui.mjs', './readiness.mjs', './trust.mjs', './bitchat-carrier.mjs', './veil-core.mjs', './veil-lab.mjs', './manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
