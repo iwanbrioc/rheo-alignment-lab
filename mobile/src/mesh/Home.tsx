@@ -33,7 +33,7 @@ export function Home({
           />
         </View>
         <View style={{ flex: 1 }}>
-          <Button secondary label="Share a resource" onPress={onOffer} />
+          <Button secondary label="Offer help or lend something" onPress={onOffer} />
         </View>
       </View>
       <Field
@@ -41,13 +41,13 @@ export function Home({
         label="Search resources"
         value={query}
         onChangeText={setQuery}
-        placeholder="Food, a warm place, an open mic…"
+        placeholder="Vegetable plots, phone charging, warm spaces…"
         returnKeyType="search"
         maxLength={120}
       />
       <Text style={styles.label}>Essentials</Text>
       <View style={styles.row}>
-        {needTopics.slice(0, 5).map((t) => (
+        {needTopics.slice(0, 6).map((t) => (
           <Choice
             key={t.id}
             label={t.label}
@@ -60,7 +60,7 @@ export function Home({
         Connect, create, grow
       </Text>
       <View style={styles.row}>
-        {needTopics.slice(5).map((t) => (
+        {needTopics.slice(6).map((t) => (
           <Choice
             key={t.id}
             label={t.label}
@@ -94,7 +94,7 @@ export function Home({
         Availability and safe access are not confirmed.{" "}
         {position
           ? "Matching records show straight-line distance, not a travel route."
-          : "Location is optional; your saved mesh works offline."}
+          : "Location is optional. You can read what’s saved on this phone without internet."}
       </Text>
       {results.map(({ portal: p, distance }) => (
         <Pressable
@@ -145,7 +145,7 @@ export function Home({
             with nearby phones, or share something you know.
           </Text>
           <Button label="Connect with nearby phones" onPress={onNearby} />
-          <Button secondary label="Share a resource" onPress={onOffer} />
+          <Button secondary label="Offer help or lend something" onPress={onOffer} />
         </View>
       )}
     </>

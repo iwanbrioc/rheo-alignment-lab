@@ -114,3 +114,12 @@ test("essential shortcuts do not mistake substrings for resources", () => {
   state = newPortal(state, details("Spare blankets"));
   assert.equal(findPortals(state, { topic: "warmth" }).length, 1);
 });
+
+test("phone charging and vegetable plots are distinct and do not create listings", () => {
+  let state = newPortal(empty(), details("Solar charging point", "Ask venue for hours"));
+  state = newPortal(state, details("Vegetable plots", "Ask about available plots"));
+  state = newPortal(state, details("Arts venue", "Live music", null, "Creativity"));
+  assert.deepEqual(findPortals(empty(), { topic: "power" }), []);
+  assert.deepEqual(findPortals(state, { topic: "power" }).map(({ portal }) => portal.name), ["Solar charging point"]);
+  assert.deepEqual(findPortals(state, { topic: "garden" }).map(({ portal }) => portal.name), ["Vegetable plots"]);
+});

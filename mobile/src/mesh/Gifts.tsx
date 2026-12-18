@@ -15,17 +15,17 @@ import { readGifts } from "./welcome.mjs";
 const key = "@rheo/private-gifts/v1";
 const questions = [
   [
-    "Head",
+    "What I know",
     "What do you know that you could teach a neighbour?",
     "I know which local walks are step-free.",
   ],
   [
-    "Hand",
+    "What I can do",
     "What do you enjoy doing or making?",
     "I can patch a puncture or bake bread.",
   ],
   [
-    "Heart",
+    "What I care about",
     "What do you care deeply about?",
     "I want new neighbours to feel welcome.",
   ],
@@ -83,7 +83,7 @@ export function Gifts({
       );
     }
   }
-  if (busy) return <ActivityIndicator accessibilityLabel="My gifts" />;
+  if (busy) return <ActivityIndicator accessibilityLabel="What I could offer" />;
   const question = questions[step];
   return (
     <KeyboardAvoidingView
@@ -99,7 +99,7 @@ export function Gifts({
         {unread ? (
           <>
             <Text style={styles.body}>
-              Your gifts couldn’t be read. Your saved notes are unchanged.
+              Your notes couldn’t be read. Your saved notes are unchanged.
             </Text>
             <Button
               label="Try again"
@@ -108,14 +108,14 @@ export function Gifts({
                 retry((n) => n + 1);
               }}
             />
-            <Button secondary label="Continue to Find" onPress={close} />
+            <Button secondary label="Go back" onPress={close} />
           </>
         ) : (
           <>
             {step < 0 ? (
               <>
                 <Text accessibilityRole="header" style={styles.title}>
-                  Welcome to Rheo
+                  What I could offer
                 </Text>
                 <Text style={styles.body}>
                   Find local help, offer what you can and get to know your
@@ -126,11 +126,10 @@ export function Gifts({
                     What do you bring to your neighbourhood?
                   </Text>
                   <Text style={styles.body}>
-                    Three optional questions about your head, hand and heart,
-                    inspired by Asset-Based Community Development (ABCD).
+                    Three optional questions about what you know, what you can do and what you care about.
                   </Text>
                 </Card>
-                <Button label="Explore my gifts" onPress={() => setStep(0)} />
+                <Button label="Think about what I could offer" onPress={() => setStep(0)} />
               </>
             ) : question ? (
               <>
@@ -150,7 +149,7 @@ export function Gifts({
                 </View>
                 <Text style={styles.small}>Question {step + 1} of 3</Text>
                 <Text accessibilityRole="header" style={styles.title}>
-                  Gift of the {question[0].toLowerCase()}
+                  {question[0]}
                 </Text>
                 <Field
                   multiline
@@ -167,7 +166,7 @@ export function Gifts({
                   label={
                     notes[step]?.trim()
                       ? step === 2
-                        ? "Review my gifts"
+                        ? "Review my notes"
                         : "Next"
                       : "Skip this question"
                   }
@@ -182,7 +181,7 @@ export function Gifts({
             ) : (
               <>
                 <Text accessibilityRole="header" style={styles.title}>
-                  My gifts
+                  What I could offer
                 </Text>
                 <Card>
                   {questions.map(([name], i) => (
@@ -195,7 +194,7 @@ export function Gifts({
                   ))}
                 </Card>
                 <Text style={styles.body}>
-                  To offer a gift later, choose “What could you offer?” and
+                  To make an offer later, choose “Offer help or lend something” and
                   decide what to share.
                 </Text>
                 <Button
@@ -218,7 +217,7 @@ export function Gifts({
             )}
             <Text style={styles.small}>
               Saved answers stay on this phone, unencrypted. They’re excluded
-              from map sharing and backups. Edit them under Find → My gifts.
+              from map sharing and backups. Edit them from “What I could offer” on the home screen.
             </Text>
             {!!error && (
               <Text accessibilityRole="alert" style={styles.body}>
