@@ -37,12 +37,13 @@ function toggle(el){el.click();render();}
 function details(el){
  if(el.matches('[data-ready]'))return txt(el.closest('label')?.nextElementSibling);
  if(el.matches('[data-project]'))return txt(el.closest('article')?.querySelector('p'));
+ if(el.matches('[data-session]'))return (el.getAttribute('aria-pressed')==='true'?'In your plan. ':'')+txt(el.querySelector('.session-time'));
  return [...el.querySelectorAll('p,small')].map(txt).join(' ');
 }
 function list(title,get,fn=run,intro=''){
  let i=0;
  open(()=>{const a=get();if(!a.length)return {title,text:[intro,'Nothing to show yet.']};i%=a.length;const el=a[i],name=label(el);
- return {title,text:[intro,(i+1)+' of '+a.length,name,details(el)],actions:[[el.matches('[data-ready]')?(el.checked?'Mark not done':'Mark done'):name,()=>fn(el)],...(a.length>1?[['See next',()=>{i=(i+1)%a.length;render();}]]:[])]};});
+ return {title,text:[intro,(i+1)+' of '+a.length,name,details(el)],actions:[[el.matches('[data-ready]')?(el.checked?'Mark not done':'Mark done'):el.matches('[data-session]')?(el.getAttribute('aria-pressed')==='true'?'Remove from my plan':'Add to my plan'):name,()=>fn(el)],...(a.length>1?[['See next',()=>{i=(i+1)%a.length;render();}]]:[])]};});
 }
 const buttons=ids=>()=>ids.map($).filter(e=>e&&!e.hidden);
 function tools(title,ids,intro){list(title,buttons(ids),run,intro);}
@@ -53,9 +54,9 @@ function input(e){
  for(const n of ['input','change'])f.addEventListener(n,()=>{if(e.type==='checkbox')e.checked=f.checked;else e.value=f.value;e.dispatchEvent(new Event(n,{bubbles:true}));});
  l.append(f);return l;
 }
-function options(e,done,hint=''){
+function options(e,done,hint='',isDone=()=>false){
  let i=Math.max(0,e.selectedIndex),multi=e.multiple;
- open(()=>{const a=[...e.options].filter(x=>!x.disabled);if(!a.length)return {title:label(e),text:[hint,'No options available.'],actions:[['Continue',done]]};i%=a.length;const o=a[i];
+ open(()=>{if(isDone())return {title:'Already saved',text:['Go back to start a new entry.']};const a=[...e.options].filter(x=>!x.disabled);if(!a.length)return {title:label(e),text:[hint,'No options available.'],actions:[['Continue',done]]};i%=a.length;const o=a[i];
  const next=['See next',()=>{i=(i+1)%a.length;render();}];
  const choose=()=>{
    if(multi)o.selected=!o.selected;else e.value=o.value;
@@ -64,37 +65,44 @@ function options(e,done,hint=''){
  return {title:label(e),text:[hint,(i+1)+' of '+a.length,txt(o),multi?(o.selected?'Selected':'Not selected'):''],
    actions:multi?[['Edit this choice',()=>screen(txt(o),[o.selected?'Selected':'Not selected'],[[o.selected?'Remove it':'Add it',()=>{choose();back();}]])],['Finish this field',done]]: [['Choose this',choose],...(a.length>1?[next]:[])]};});
 }
-function multiOptions(e,done,hint=''){
+function multiOptions(e,done,hint='',isDone=()=>false){
  let i=0;
- open(()=>{const a=[...e.options].filter(x=>!x.disabled);if(!a.length)return {title:label(e),text:['No choices available.'],actions:[['Continue',done]]};i%=a.length;const o=a[i];return {title:label(e),text:[hint,`${i+1} of ${a.length}`,txt(o),o.selected?'Selected':'Not selected'],actions:[['Edit this choice',()=>screen(txt(o),[o.selected?'Selected':'Not selected'],[[o.selected?'Remove it':'Add it',()=>{o.selected=!o.selected;back();}],['Finish this field',done]])],['See next',()=>{i=(i+1)%a.length;render();}]]};});
+ open(()=>{if(isDone())return {title:'Already saved',text:['Go back to start a new entry.']};const a=[...e.options].filter(x=>!x.disabled);if(!a.length)return {title:label(e),text:['No choices available.'],actions:[['Continue',done]]};i%=a.length;const o=a[i];return {title:label(e),text:[hint,`${i+1} of ${a.length}`,txt(o),o.selected?'Selected':'Not selected'],actions:[['Edit this choice',()=>screen(txt(o),[o.selected?'Selected':'Not selected'],[[o.selected?'Remove it':'Add it',()=>{o.selected=!o.selected;back();}],['Finish this field',done]])],['See next',()=>{i=(i+1)%a.length;render();}]]};});
 }
 const err=()=>['form-error','gifts-status','pattern-message','curator-message','trust-status','toast'].map($).filter(x=>x&&!x.hidden).map(txt).find(Boolean);
-function form(f,title,intro=[],exit=null,extra=[]){
+function form(f,title,intro=[],exit=null,extra=[],reviewFirst=false){
  if(!f)return;
  const fields=[...f.elements].filter(e=>e.matches('input:not([type=hidden]),textarea,select')&&!e.disabled);
  const submit=f.querySelector('[type=submit]');
+ let done=false;
+ const safe=draw=>()=>done?{title:'Already saved',text:['Go back to start a new entry.']}:draw();
+ const review=(start=false)=>open(safe(()=>({title:'Review and save',text:[...intro,...fields.map(x=>label(x)+': '+(x.type==='checkbox'?(x.checked?'Yes':'No'):x.tagName==='SELECT'?[...x.selectedOptions].map(txt).join(', ')||'—':x.value||'—'))],actions:[[reviewFirst?'Save private note':label(submit),save],...(start?[['Edit first',()=>field(0)]]:[])]})),{leave:start?exit:null});
  const field=(i)=>{
-   const e=fields[i];if(!e)return open(()=>({title:'Review and save',text:[...intro,...fields.map(x=>label(x)+': '+(x.type==='checkbox'?(x.checked?'Yes':'No'):x.tagName==='SELECT'?[...x.selectedOptions].map(txt).join(', ')||'—':x.value||'—'))],actions:[[label(submit),save]]}));
+   if(done)return;const e=fields[i];if(!e)return review();
    const next=()=>{if(!e.checkValidity()){notice=e.validationMessage;render();return;}field(i+1);};
    const hint='Step '+(i+1)+' of '+fields.length;
-   if(e.tagName==='SELECT')return (e.multiple?multiOptions:options)(e,next,hint);
-   open(()=>({title:label(e),text:[hint,e.required?'Required.':'Optional.'],field:input(e),actions:[['Continue',next]]}));
+   if(e.tagName==='SELECT')return (e.multiple?multiOptions:options)(e,next,hint,()=>done);
+   open(safe(()=>({title:label(e),text:[hint,e.required?'Required.':'Optional.'],field:input(e),actions:[['Continue',next]]})));
  };
  function save(){
+   if(done)return;
    const broken=fields.findIndex(x=>!x.checkValidity());if(broken!==-1)return field(broken);
    const before=panels();
    f.requestSubmit(submit||undefined);
    if(!$('composer').hidden){if(!f.closest('#composer'))return composer();notice=txt($('form-error'))||'Check the details before saving.';render();return;}
    if(f.id==='gifts-form'&&$('gifts-dialog').open){status('gifts-status');return;}
+   if(f.id==='gifts-form'||f.closest('#composer')||before!==panels())done=true;
    if(f.id==='gifts-form')return screen('Your notes are saved',['Stored in this browser. Nothing was sent.'],[['My plan',plan]]);
    if(f.id==='portal-form'&&panels()==='portals')return screen('Local note saved',[err()||'Nothing was sent.'],[['Find local ideas',ideas]]);
    if(f.id==='portal-form'&&panels()==='mycelium')return localDetail();
    if(before!==panels())return route(panels());
    notice=err()||'Saved in this browser.';render();
  }
- open(()=>({title,text:intro,actions:[['Continue',()=>field(0)],...(extra.length?[['Other choices',()=>tools(title,extra)]]:[])]}),{leave:exit});
+ if(reviewFirst)return review(true);
+ open(safe(()=>({title,text:intro,actions:[['Continue',()=>field(0)],...(extra.length?[['Other choices',()=>tools(title,extra)]]:[])]})),{leave:exit});
 }
-function composer(){const f=$('composer').querySelector('form:not([hidden])');form(f,txt($('modal-title')),[...f.querySelectorAll('p.small')].map(txt),()=>$('close-modal').click());}
+function composer(project=false){const f=$('composer').querySelector('form:not([hidden])');if(f.id==='portal-form'){const share=f.elements.shareable;share.disabled=project;if(project)share.checked=false;}
+ form(f,txt($('modal-title')),project?['Saved on this device only. Nothing will be sent.']:[...f.querySelectorAll('p.small')].map(txt),()=>$('close-modal').click(),[],project);}
 function gift(){form($('gifts-form'),'What can you offer?',['These notes stay in this browser and are not exported. Avoid private details.'],()=>{if($('gifts-dialog').open)$('gifts-close').click();},$('gifts-delete').hidden?[]:['gifts-delete']);}
 function search(id,get,use=run){const e=$(id);open(()=>({title:'Search',field:input(e),actions:[['See results',()=>list('Search results',get,use)]]}));}
 function run(el){
@@ -102,7 +110,7 @@ function run(el){
  const before=panels();if(el.matches('a[href]')){location.assign(el.href);return;}
  el.click();
  if($('gifts-dialog').open){if(el.id!=='gifts-delete')return gift();return status('gifts-status');}
- if(!$('composer').hidden)return composer();
+ if(!$('composer').hidden)return composer(el.matches('[data-project]'));
  if(el.id==='share-selected')return prepared();
  if(el.matches('[data-weave]'))return form($('pattern-schedule'),'Plan this activity',['This does not book a venue or notify anyone.']);
  if(el.matches('[data-related]')){const card=$('pattern-'+el.dataset.related);if(card)return patternDetail(card);}
@@ -134,12 +142,12 @@ function patterns(){tab('patterns');screen('Try an activity',['Find something to
 function plan(){screen('My plan',['Keep reminders and choices on this device.'],[['Plan my day',matrix],['Checklists and other tools',()=>screen('Checklists and other tools',[],[['Check your plan',checklist],['Other tools',more]])]]);}
 function matrix(){tab('matrix');screen('Plan my day',['Example activities are not bookings.'],[['Choose an activity',()=>list('Activities',()=>all('#matrix-grid [data-session]'))],['My activities and tools',()=>screen('My activities and tools',[txt($('path-warning'))],[['See my activities',()=>list('My activities',()=>all('#path-items [data-remove]'))],['Create or print',()=>tools('Create or print',['propose-session','print-path'])]])]]);}
 function more(){screen('Other tools',['The ideas are optional.'],[['My notes and sharing',()=>screen('My notes and sharing',[],[['What I can offer',()=>run($('my-gifts'))],['Share or receive by text',exchange]])],['Ideas and settings',()=>screen('Ideas and settings',[],[['Ideas behind Rheo',theory],['Data and files',files]])]]);}
-function theory(){screen('Ideas behind Rheo',['Convivial resilience means enjoying life together now so we can count on each other when things get hard.'],[['Try an activity',patterns],['More ideas',()=>screen('More ideas',[],[['Show connections',connections],['Try the Fairness Lab',fairness]])]]);}
+function theory(){screen('Ideas behind Rheo',['Convivial resilience means enjoying life together now so we can count on each other when things get hard.'],[['Try an activity',patterns],['More ideas',()=>screen('More ideas',[],[['Show connections',connections],['Fairness and further reading',()=>screen('Fairness and further reading',[],[['Try the Fairness Lab',fairness],['Read more ideas',()=>location.assign('../../#ideas')]])]])]]);}
 function fairness(){tab('fairness');screen('Fairness Lab',['An optional exercise with fictional situations. It does not decide anything for a real community.'],[['Open the exercise',veil],['Exercise settings',()=>screen('Exercise settings',[],[['Choose a situation',()=>options($('veil-scenario'),veil)],['Clear this exercise',()=>screen('Clear this exercise?',['This resets your fictional choices in this browser.'],[['Clear',()=>{$('veil-clear').click();back();} ]])]])]]);}
 function veil(){
  let i=0;const panel=$('veil-interactive');
  open(()=>{const a=all('[data-veil-action]',panel);if(a.length)i%=a.length;const b=a[i];
- return {title:txt(panel.querySelector('h3'))||'Fairness exercise',text:[...panel.querySelectorAll('p')].filter(p=>!p.closest('.veil-choice')).map(txt).slice(0,10).concat(b&&a.length>1?[`${i+1} of ${a.length}`,txt(b.closest('.veil-choice')?.querySelector('p'))]:[]),actions:b?[[label(b),()=>{b.click();i=0;render();}],...(a.length>1?[['See next',()=>{i=(i+1)%a.length;render();}]]:[])]:[]};});
+ return {title:txt(panel.querySelector('h3'))||'Fairness exercise',text:[...panel.querySelectorAll('p')].filter(p=>!p.closest('.veil-choice')).map(txt).slice(0,10).concat(b&&a.length>1?[`${i+1} of ${a.length}`,txt(b.querySelector('.veil-choice-description'))]:[]),actions:b?[[label(b),()=>{b.click();i=0;render();}],...(a.length>1?[['See next',()=>{i=(i+1)%a.length;render();}]]:[])]:[]};});
 }
 function exchange(){
  tab('exchange');
