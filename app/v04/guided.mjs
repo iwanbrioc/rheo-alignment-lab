@@ -13,14 +13,14 @@ let seq=0,state,notice='';
 const records=new Map();
 function open(draw,{replace=false,leave}={}){
  const parent=replace?state?.parent:state;
- state={key:++seq,parent,draw,leave};records.set(state.key,state);history[replace?'replaceState':'pushState']({guide:state.key},'');render();
+ state={key:++seq,parent,draw,leave,backingTab:panels()};records.set(state.key,state);history[replace?'replaceState':'pushState']({guide:state.key},'');render();
 }
 const screen=(title,text,actions)=>open(()=>({title,text,actions}));
 const back=()=>history.back();
 addEventListener('popstate',e=>{
  const next=records.get(e.state?.guide);if(!next)return;
  let p=state;while(p&&p.key>next.key){p.leave?.();p=p.parent;}
- state=next;notice='';render();
+ state=next;if(next.backingTab&&panels()!==next.backingTab)tab(next.backingTab);notice='';render();
 });
 function render(){
  const sc=state.draw(), controls=[...(sc.actions||[]),...(state.parent?[['Back',back]]:[])];
@@ -74,18 +74,19 @@ function form(f,title,intro=[],exit=null,extra=[],reviewFirst=false){
  if(!f)return;
  const fields=[...f.elements].filter(e=>e.matches('input:not([type=hidden]),textarea,select')&&!e.disabled);
  const submit=f.querySelector('[type=submit]');
- let done=false;
- const safe=draw=>()=>done?{title:'Already saved',text:['Go back to start a new entry.']}:draw();
- const review=(start=false)=>open(safe(()=>({title:'Review and save',text:[...intro,...fields.map(x=>label(x)+': '+(x.type==='checkbox'?(x.checked?'Yes':'No'):x.tagName==='SELECT'?[...x.selectedOptions].map(txt).join(', ')||'—':x.value||'—'))],actions:[[reviewFirst?'Save private note':label(submit),save],...(start?[['Edit first',()=>field(0)]]:[])]})),{leave:start?exit:null});
+ let done=false, closed=false;
+ const onLeave=exit?()=>{closed=true;exit();}:undefined;
+ const safe=draw=>()=>done||closed?{title:done?'Already saved':'Draft closed',text:['Go back to start a new entry.']}:draw();
+ const review=(start=false)=>open(safe(()=>({title:'Review and save',text:[...intro,...fields.map(x=>label(x)+': '+(x.type==='checkbox'?(x.checked?'Yes':'No'):x.tagName==='SELECT'?[...x.selectedOptions].map(txt).join(', ')||'—':x.value||'—'))],actions:[[reviewFirst?'Save private note':label(submit),save],...(start?[['Edit first',()=>field(0)]]:[])]})),{leave:start?onLeave:null});
  const field=(i)=>{
-   if(done)return;const e=fields[i];if(!e)return review();
+   if(done||closed)return;const e=fields[i];if(!e)return review();
    const next=()=>{if(!e.checkValidity()){notice=e.validationMessage;render();return;}field(i+1);};
    const hint='Step '+(i+1)+' of '+fields.length;
-   if(e.tagName==='SELECT')return (e.multiple?multiOptions:options)(e,next,hint,()=>done);
+   if(e.tagName==='SELECT')return (e.multiple?multiOptions:options)(e,next,hint,()=>done||closed);
    open(safe(()=>({title:label(e),text:[hint,e.required?'Required.':'Optional.'],field:input(e),actions:[['Continue',next]]})));
  };
  function save(){
-   if(done)return;
+   if(done||closed)return;
    const broken=fields.findIndex(x=>!x.checkValidity());if(broken!==-1)return field(broken);
    const before=panels();
    f.requestSubmit(submit||undefined);
@@ -99,7 +100,7 @@ function form(f,title,intro=[],exit=null,extra=[],reviewFirst=false){
    notice=err()||'Saved in this browser.';render();
  }
  if(reviewFirst)return review(true);
- open(safe(()=>({title,text:intro,actions:[['Continue',()=>field(0)],...(extra.length?[['Other choices',()=>tools(title,extra)]]:[])]})),{leave:exit});
+ open(safe(()=>({title,text:intro,actions:[['Continue',()=>field(0)],...(extra.length?[['Other choices',()=>tools(title,extra)]]:[])]})),{leave:onLeave});
 }
 function composer(project=false){const f=$('composer').querySelector('form:not([hidden])');if(f.id==='portal-form'){const share=f.elements.shareable;share.disabled=project;if(project)share.checked=false;}
  form(f,txt($('modal-title')),project?['Saved on this device only. Nothing will be sent.']:[...f.querySelectorAll('p.small')].map(txt),()=>$('close-modal').click(),[],project);}
@@ -134,7 +135,8 @@ function trust(){tab('trust');screen('Get to know your neighbours',['Convivial r
 function ideas(){tab('portals');screen('Find local ideas',['Samples are made up. Check people and places before relying on a note.'],[['See ideas',()=>list('Local ideas',()=>all('#all-portals button'))],['Add or organise ideas',ideaTools]]);}
 function ideaTools(){screen('Add or organise ideas',['Notes stay on this device unless you share or export them.'],[['Add a local idea',()=>run($('add-portal'))],['More ways to organise',()=>screen('More ways to organise',[],[['List skills or resources',asset],['Link ideas or try an activity',()=>tools('Ideas and activities',['add-link','asset-patterns'])]])]]);}
 function asset(){tab('portals');form($('asset-form'),'List skills or resources',['Check permission and access. Do not record anyone’s private details.']);}
-function localDetail(){const e=$('detail');const p=[...e.querySelectorAll('p,li')].map(txt);screen(txt(e.querySelector('h2,h3'))||'About this idea',p,p.some(t=>t.includes('Not marked for sharing'))?[]:[['Prepare to share by text',()=>run($('share-selected'))]]);}
+function shareFor(id){const detail=$('detail');if(detail.dataset.guidePortal!==id){const record=[...legacy.querySelectorAll('#all-portals [data-id]')].find(e=>e.dataset.id===id);record?.click();}if(detail.dataset.guidePortal!==id||detail.dataset.guideShare!=='yes'){notice='That note is no longer available to share.';render();return;}run($('share-selected'));}
+function localDetail(){const e=$('detail'),id=e.dataset.guidePortal;screen(txt(e.querySelector('h2,h3'))||'About this idea',[...e.querySelectorAll('p,li')].map(txt),e.dataset.guideShare==='yes'?[['Prepare to share by text',()=>shareFor(id)]]:[]);}
 function connections(){tab('mycelium');const get=()=>all('#portal-cards button'),show=e=>{e.click();localDetail();};screen('Connections between ideas',['Recorded links do not tell you who to trust.'],[['See connected ideas',()=>list('Connected ideas',get,show)],['Search or choose a topic',()=>screen('Find an idea',[],[['Search local ideas',()=>search('search',get,show)],['Choose a topic',()=>list('Topics',()=>all('#filters button'),el=>{el.click();list('Ideas in this topic',get,show);})]])]]);}
 function cards(){return all('#pattern-cards article');}
 function patternDetail(e){const name=txt(e.querySelector('h2,h3,h4'))||'About this activity';screen(name,[...e.querySelectorAll('p,li')].map(txt),[['Activity actions',()=>list(name,()=>all('button,a[href]',e))]]);}
