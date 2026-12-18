@@ -86,6 +86,7 @@ export function GeographicMap({
         >
           {portals.map((p) => (
             <Marker
+              tappable={false}
               key={p.id}
               coordinate={p.location}
               title={p.name}
@@ -95,14 +96,13 @@ export function GeographicMap({
                   : p.description
               }
               pinColor={palette.green}
-              onPress={() => onSelect(p.id)}
             />
           ))}
           {samples.map(p => (
-            <Marker key={p.id} coordinate={p.location}
+            <Marker tappable={false} key={p.id} coordinate={p.location}
               title={`ILLUSTRATIVE · ${p.name}`}
               description="Fictional example placed near you. No real place or access is implied."
-              pinColor="#9562a8" onPress={() => onSelect(p.id)} />
+              pinColor="#9562a8" />
           ))}
           {sampleLinks.map(l => (
             <Polyline key={`sample-${l.id}`}
@@ -120,6 +120,7 @@ export function GeographicMap({
           ))}
           {position && (
             <Marker
+              tappable={false}
               coordinate={position}
               title="Your approximate area"
               pinColor="#4b7892"

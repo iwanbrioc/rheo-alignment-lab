@@ -1,24 +1,35 @@
+import { useStepBack } from "./ActionLimit";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { neighbourhoodProjects } from "./neighbourhoodProjects.mjs";
 import { addPlan } from "./QuickPlans";
-import { Button, Card, Choice, styles } from "./ui";
+import { Button, Card, Choice, Field, styles } from "./ui";
 
 export function NeighbourhoodProjects({ onSaved }: { onSaved: () => void }) {
   const [selectedId, setSelectedId] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const savingRef = React.useRef(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const project = neighbourhoodProjects.find((p) => p.id === selectedId);
+  useStepBack(!!project, () => {
+    if (savingRef.current) return;
+    if (editing) setEditing(false);
+    else { setSelectedId(""); setDraft(""); }
+  });
 
   async function save() {
-    if (!project || saving) return;
+    if (!project || savingRef.current || (editing && !draft.trim())) return;
+    savingRef.current = true;
     setSaving(true);
     try {
-      await addPlan(project.next, "Later today");
+      await addPlan(editing ? draft.trim() : project.next, "Later today");
       onSaved();
     } catch {
       setError("Couldn’t save this step. Try again.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
@@ -31,7 +42,7 @@ export function NeighbourhoodProjects({ onSaved }: { onSaved: () => void }) {
       <Text style={styles.body}>
         Pick one small step. These are ideas to try, not places or services that are open now.
       </Text>
-      <View style={styles.row}>
+      {!project && <View style={styles.row}>
         {neighbourhoodProjects.map((p) => (
           <Choice
             key={p.id}
@@ -45,14 +56,25 @@ export function NeighbourhoodProjects({ onSaved }: { onSaved: () => void }) {
             }}
           />
         ))}
-      </View>
+      </View>}
       {project && (
         <>
           <Text style={styles.h3}>{project.label}</Text>
           <Text style={styles.body}>{project.details}</Text>
-          <Text style={styles.label}>First step</Text>
-          <Text style={styles.body}>{project.next}</Text>
-          <Button label="Save for later today" disabled={saving} onPress={() => void save()} />
+          {editing ? (
+            <Field label="My first step" value={draft} onChangeText={setDraft} multiline maxLength={240} />
+          ) : (
+            <>
+              <Text style={styles.label}>First step</Text>
+              <Text style={styles.body}>{project.next}</Text>
+            </>
+          )}
+          <Button label="Save for later today" disabled={saving || (editing && !draft.trim())} onPress={() => void save()} />
+          {!editing && <Button secondary label="Edit first step" disabled={saving} onPress={() => {
+            setDraft(project.next);
+            setEditing(true);
+          }} />}
+
           <Text style={styles.small}>Only on this phone. Nobody is notified.</Text>
           {!!error && <Text accessibilityRole="alert" style={styles.body}>{error}</Text>}
         </>

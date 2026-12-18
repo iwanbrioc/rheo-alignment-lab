@@ -10,6 +10,7 @@ import {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Button, Card, Field, palette, styles } from "./ui";
 import { Brand } from "./Brand";
+import { ActionLimit } from "./ActionLimit";
 import { readGifts } from "./welcome.mjs";
 
 const key = "@rheo/private-gifts/v1";
@@ -95,6 +96,7 @@ export function Gifts({
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
+        <ActionLimit key={step + ":" + unread}>
         <View style={{ marginBottom: 24 }}><Brand /></View>
         {unread ? (
           <>
@@ -203,16 +205,10 @@ export function Gifts({
                 />
                 <Button
                   secondary
-                  label="Edit answers"
+                  label="Edit or clear answers"
                   onPress={() => setStep(0)}
                 />
-                {notes.some(Boolean) && (
-                  <Button
-                    secondary
-                    label="Clear answers for review"
-                    onPress={() => setNotes(["", "", ""])}
-                  />
-                )}
+
               </>
             )}
             <Text style={styles.small}>
@@ -224,7 +220,7 @@ export function Gifts({
                 {error}
               </Text>
             )}
-            <Button
+            {!question && <Button
               secondary
               label={
                 editing || error
@@ -236,9 +232,10 @@ export function Gifts({
               onPress={
                 editing || error ? close : () => void finish(["", "", ""])
               }
-            />
+            />}
           </>
         )}
+        </ActionLimit>
       </ScrollView>
     </KeyboardAvoidingView>
   );

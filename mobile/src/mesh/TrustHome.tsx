@@ -1,3 +1,4 @@
+import { useStepBack } from "./ActionLimit";
 import { addPlan } from "./QuickPlans";
 import React, { useEffect, useState } from "react";
 import { Text, View } from "react-native";
@@ -193,7 +194,10 @@ export function TrustHome({
     }
   }
   const selected = patterns.find((p) => p[0] === choice.pattern);
-  const [timed, setTimed] = useState(false);
+  const [timed, setTimed] = useState<number | null>(null);
+  useStepBack(timed === null ? false : "time-" + timed, () => {
+    if (!saving) setTimed(timed ? timed - 1 : null);
+  });
   const action =
     actions[patterns.findIndex((p) => p[0] === choice.pattern)] ||
     selected?.[1] ||
@@ -218,7 +222,7 @@ export function TrustHome({
             Pick one idea to try in your own time. You can start without
             connecting to another phone.
           </Text>
-          <View style={styles.row}>
+          {timed === null && <View style={styles.row}>
             {patterns.map((p, i) => (
               <Choice
                 key={p[0]}
@@ -226,14 +230,14 @@ export function TrustHome({
                 selected={choice.pattern === p[0]}
                 onPress={() => {
                   if (!loaded || saving) return;
-                  setTimed(false);
+                  setTimed(null);
                   setSpace(p[4]);
                   void save({ ...choice, pattern: p[0] });
                 }}
               />
             ))}
-          </View>
-          {selected && (
+          </View>}
+          {selected && timed === null && (
             <>
               <Text style={styles.h3}>{action}</Text>
               <Text style={styles.body}>{selected[3]}</Text>
@@ -252,57 +256,7 @@ export function TrustHome({
                   />
                 ))}
               </View>
-              <Button
-                secondary
-                label={timed ? "Hide times" : "Choose a time"}
-                onPress={() => setTimed(!timed)}
-              />
-              {timed && (
-                <>
-                  <Field
-                    label="Space (private; avoid addresses)"
-                    value={space}
-                    onChangeText={setSpace}
-                    placeholder={selected[4]}
-                    maxLength={70}
-                  />
-                  <Field
-                    label="Start (HH:00 or HH:30)"
-                    value={start}
-                    onChangeText={setStart}
-                    maxLength={5}
-                  />
-                  <Field
-                    label="End (HH:00 or HH:30)"
-                    value={end}
-                    onChangeText={setEnd}
-                    maxLength={5}
-                  />
-                  <Button
-                    label="Add to My Day"
-                    disabled={saving || !loaded}
-                    onPress={() => {
-                      setSaving(true);
-                      void onSchedule({
-                        title: action,
-                        invitation: selected[3],
-                        space: space.trim() || selected[4],
-                        start,
-                        end,
-                      })
-                        .then(() =>
-                          setStatus(
-                            "Added to My Day. No one has been notified.",
-                          ),
-                        )
-                        .catch((e) =>
-                          setStatus(e instanceof Error ? e.message : String(e)),
-                        )
-                        .finally(() => setSaving(false));
-                    }}
-                  />
-                </>
-              )}
+              <Button secondary label="Choose a time" onPress={() => setTimed(0)} />
               <Button
                 secondary
                 label="Clear my choice"
@@ -313,6 +267,24 @@ export function TrustHome({
               />
             </>
           )}
+          {selected && timed !== null && <>
+            <Text style={styles.h3}>{action}</Text>
+            {timed === 0 && <Field label="Meeting place (private; avoid addresses)" value={space} onChangeText={setSpace} placeholder={selected[4]} maxLength={70} />}
+            {timed === 1 && <Field key="start" label="Start time (HH:00 or HH:30)" value={start} onChangeText={setStart} maxLength={5} />}
+            {timed === 2 && <Field key="end" label="End time (HH:00 or HH:30)" value={end} onChangeText={setEnd} maxLength={5} />}
+            <Button
+              label={timed === 2 ? "Save to my plan" : "Continue"}
+              disabled={saving || !loaded}
+              onPress={() => {
+                if (timed < 2) { setTimed(timed + 1); return; }
+                setSaving(true);
+                void onSchedule({ title: action, invitation: selected[3], space: space.trim() || selected[4], start, end })
+                  .then(() => setStatus("Added to My plan. No one has been notified."))
+                  .catch((e) => setStatus(e instanceof Error ? e.message : String(e)))
+                  .finally(() => setSaving(false));
+              }}
+            />
+          </>}
         </Card>
       ) : (
         <Card>

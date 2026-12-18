@@ -34,13 +34,13 @@ export function OfflineMap({ state, position, onSelect }: { state: MeshState; po
         const point = xy(p.location);
         return <React.Fragment key={p.id}>
           <Circle cx={point.x} cy={point.y} r={20} fill={p.demo ? '#9562a8' : palette.green}
-            onPress={() => onSelect(p.id)} accessibilityLabel={`${p.demo ? 'Illustrative: ' : ''}${p.name}`} />
-          <SvgText x={point.x} y={point.y + 5} fill="white" textAnchor="middle" fontSize={15} onPress={() => onSelect(p.id)}>{i + 1}</SvgText>
+            accessibilityLabel={`${p.demo ? 'Illustrative: ' : ''}${p.name}`} />
+          <SvgText x={point.x} y={point.y + 5} fill="white" textAnchor="middle" fontSize={15}>{i + 1}</SvgText>
         </React.Fragment>;
       })}
     </Svg>
     {!pins.length && <Text style={styles.body}>Saved locations will appear here even without an internet connection. No locations have been supplied yet.</Text>}
     <Text style={styles.small}>Centre {area.latitude.toFixed(3)}, {area.longitude.toFixed(3)} · geographic schematic; axes are scaled to fit. Lines do not show safe access or walking routes. Purple pins are fictional examples.</Text>
-    {pins.map((p, i) => <Text key={p.id} style={styles.small} onPress={() => onSelect(p.id)} accessibilityRole="button">{i + 1}. {p.demo ? 'Illustrative · ' : ''}{p.name}</Text>)}
+    <Text style={styles.small}>Open a saved resource below for details.</Text>
   </View>;
 }

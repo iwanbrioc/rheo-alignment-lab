@@ -35,7 +35,8 @@ import {
 } from "./bitchat-carrier.mjs";
 import { emptyMesh, loadMesh, sampleState, saveMesh } from "./storage";
 import { pickMesh, shareMesh } from "./fileExchange";
-import { Button, Card, Choice, Field, palette, styles } from "./ui";
+import { ActionCardItem, Button, Card, Choice, Field, palette, styles } from "./ui";
+import { ActionLimit } from "./ActionLimit";
 import { Brand } from "./Brand";
 import { Gifts } from "./Gifts";
 import { QuickPlans } from "./QuickPlans";
@@ -64,9 +65,12 @@ export default function MeshApp() {
   );
 }
 function Contents() {
+  const [mapSearch, setMapSearch] = useState(false);
+  const [shareView, setShareView] = useState<"menu" | "nearby" | "files" | "map-file" | "token" | "device" | "backup">("menu");
+  const [planView, setPlanView] = useState<"menu" | "private" | "activities">("menu");
   const [deck, setDeck] = useState<"edit" | null>(null);
   const closeDeck = useCallback(() => setDeck(null), []);
-  const [section, setSection] = useState<"menu" | "find" | "meet" | "ready" | "projects" | "ideas">(
+  const [section, setSection] = useState<"menu" | "find-menu" | "find" | "meet" | "ready" | "projects-menu" | "projects" | "plan-menu" | "more" | "about" | "ideas">(
     "menu",
   );
   const [state, setState] = useState<MeshState | null>(null),
@@ -349,10 +353,10 @@ function Contents() {
         .includes(query.toLowerCase()),
   );
   const portalNumbers = new Map(state.portals.map((p, i) => [p.id, i + 1]));
-  function portalCard(p: Portal, index: number) {
+  function portalCard(p: Portal) {
     return (
+      <ActionCardItem key={p.id}>
       <Pressable
-        key={p.id}
         accessibilityRole="button"
         accessibilityLabel={"Inspect " + p.name}
         onPress={() => {
@@ -379,8 +383,42 @@ function Contents() {
           </Text>
         </Card>
       </Pressable>
+      </ActionCardItem>
     );
   }
+  const toHome = (next: typeof section = "menu") => {
+    Keyboard.dismiss();
+    setTab("home");
+    setSection(next);
+  };
+  const returnRoute = () => {
+    if (tab === "portals") {
+      if (mapSearch) setMapSearch(false);
+      else setTab("mycelium");
+      return;
+    }
+    if (tab === "matrix") {
+      if (planView !== "menu") return setPlanView("menu");
+      return toHome("plan-menu");
+    }
+    if (tab === "exchange") {
+      if (shareView === "nearby" || shareView === "files") return setShareView("menu");
+      if (shareView === "backup") return setShareView("device");
+      if (shareView !== "menu") return setShareView("files");
+      return toHome("more");
+    }
+    if (tab !== "home") return toHome("more");
+    switch (section) {
+      case "projects": case "meet": return toHome("projects-menu");
+      case "ready": return toHome("more");
+      case "find": return toHome("find-menu");
+      case "more": return toHome("plan-menu");
+      case "about": return toHome("more");
+      case "ideas": return toHome("about");
+      default: return toHome();
+    }
+  };
+  const home = tab === "home" && section === "menu";
   return (
     <View style={{ flex: 1 }}>
       <View
@@ -402,71 +440,74 @@ function Contents() {
       </View>
       <ScrollView
         ref={mainScroll}
+        accessibilityElementsHidden={form !== null || !!selectedPortal}
+        importantForAccessibility={form !== null || selectedPortal ? "no-hide-descendants" : "auto"}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
+        <ActionLimit key={tab + ":" + section + ":" + planView + ":" + shareView + ":" + mapSearch} onBack={home ? undefined : returnRoute} onPage={() => mainScroll.current?.scrollTo({ y: 0, animated: false })}>
         {message ? (
           <View style={styles.notice}>
             <Text accessibilityLiveRegion="polite" style={styles.body}>
               {message}
             </Text>
-            <Button secondary label="Dismiss" onPress={() => setMessage("")} />
           </View>
         ) : null}
         {tab === "home" && (
           <>
-            {section === "menu" ? (
+            {section === "menu" && (
               <>
-                <Text accessibilityRole="header" style={styles.title}>
-                  Your neighbourhood
-                </Text>
-                <Text style={styles.body}>
-                  Find local help, offer something or make a plan with neighbours.
-                </Text>
-                <Button
-                  label="Find local help"
-                  onPress={() => setSection("find")}
-                />
-                <Button
-                  secondary
-                  label="Offer help or lend something"
-                  onPress={() => {
-                    setEditing(null);
-                    setForm("portal");
-                  }}
-                />
-                <Button
-                  secondary
-                  label="Meet your neighbours"
-                  onPress={() => setSection("meet")}
-                />
-                <Button
-                  secondary
-                  label="Get ready together"
-                  onPress={() => setSection("ready")}
-                />
-                <Button
-                  secondary
-                  label="Start a neighbourhood project"
-                  onPress={() => setSection("projects")}
-                />
-                <Button
-                  secondary
-                  label="What I could offer"
-                  onPress={() => setDeck("edit")}
-                />
-                <Button secondary label="Why Rheo?" onPress={() => setSection("ideas")} />
+                <Text accessibilityRole="header" style={styles.title}>Your neighbourhood</Text>
+                <Text style={styles.body}>Do something useful with the people nearby.</Text>
+                <Button label="Start a project" onPress={() => toHome("projects-menu")} />
+                <Button label="Find local ideas" secondary onPress={() => toHome("find-menu")} />
+                <Button label="My plan" secondary onPress={() => toHome("plan-menu")} />
               </>
-            ) : (
-              <Button
-                secondary
-                label="Back to your neighbourhood"
-                onPress={() => setSection("menu")}
-              />
+            )}
+            {section === "projects-menu" && (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>Start a project</Text>
+                <Button label="Pick a small project" onPress={() => toHome("projects")} />
+                <Button label="Meet your neighbours" secondary onPress={() => toHome("meet")} />
+              </>
+            )}
+            {section === "find-menu" && (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>Find local ideas</Text>
+                <Button label="Browse saved ideas and offers" onPress={() => toHome("find")} />
+                <Button secondary label="Offer help or lend something" onPress={() => {
+                  setEditing(null);
+                  setForm("portal");
+                }} />
+              </>
+            )}
+            {section === "plan-menu" && (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>My plan</Text>
+                <Button label="Review my plans" onPress={() => { setPlanView("menu"); setTab("matrix"); }} />
+                <Button label="More" secondary onPress={() => toHome("more")} />
+              </>
+            )}
+            {section === "more" && (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>More</Text>
+                <Button label="Get ready together" onPress={() => toHome("ready")} />
+                <Button label="Share and back up" secondary onPress={() => { setShareView("menu"); setTab("exchange"); }} />
+                <Button label="Open my map" secondary onPress={() => setTab("mycelium")} />
+                <Button label="About Rheo" secondary onPress={() => toHome("about")} />
+              </>
+            )}
+            {section === "about" && (
+              <>
+                <Text accessibilityRole="header" style={styles.title}>About Rheo</Text>
+                <Button label="Why Rheo?" onPress={() => toHome("ideas")} />
+                <Button label="What I could offer" secondary onPress={() => setDeck("edit")} />
+              </>
             )}
             {section === "projects" && (
               <NeighbourhoodProjects onSaved={() => {
-                setMessage("Step saved under My day. Nobody was notified.");
+                setMessage("Step saved in My plan. Nobody was notified.");
+                setPlanView("private");
                 setTab("matrix");
               }} />
             )}
@@ -495,9 +536,10 @@ function Contents() {
                   setMessage(
                     "Private plan saved on this phone. No one was notified.",
                   );
+                  setPlanView("private");
                   setTab("matrix");
                 }}
-                onNearby={() => setTab("exchange")}
+                onNearby={() => { setShareView("nearby"); setTab("exchange"); }}
                 onSchedule={async (item) => {
                   await commit((s) => {
                     const p = newPortal(s, {
@@ -519,8 +561,9 @@ function Contents() {
                     return togglePath(next, next.sessions.at(-1)!.id);
                   });
                   setMessage(
-                    "Private invitation added to My Day; no booking or notification.",
+                    "Private invitation added to My plan; no booking or notification.",
                   );
+                  setPlanView("activities");
                   setTab("matrix");
                 }}
               />
@@ -536,7 +579,7 @@ function Contents() {
                   Keyboard.dismiss();
                   setSelected(id);
                 }}
-                onNearby={() => setTab("exchange")}
+                onNearby={() => { setShareView("nearby"); setTab("exchange"); }}
                 onOffer={() => {
                   setEditing(null);
                   setForm("portal");
@@ -606,11 +649,11 @@ function Contents() {
         {tab === "portals" && (
           <>
             <Text style={styles.h2}>Local resources</Text>
-            <Field
-              label="Search resources"
-              value={query}
-              onChangeText={setQuery}
-            />
+            {mapSearch ? <>
+              <Field label="Search resources" value={query} onChangeText={setQuery} />
+              <Button label="Show results" onPress={() => setMapSearch(false)} />
+            </> : <>
+            <Button priority={10} label="Search resources" onPress={() => setMapSearch(true)} />
             <ScrollView horizontal>
               <View style={styles.row}>
                 {["All", ...categories].map((c) => (
@@ -627,25 +670,41 @@ function Contents() {
             {!visible.length && (
               <Text style={styles.body}>No resources match this view.</Text>
             )}
+            </>}
           </>
         )}
         {tab === "matrix" && (
           <>
-            <QuickPlans />
-            <Matrix
+            {planView === "menu" && <>
+              <Text accessibilityRole="header" style={styles.title}>Review my plans</Text>
+              <Button label="Private steps" onPress={() => setPlanView("private")} />
+              <Button label="Activities" secondary onPress={() => setPlanView("activities")} />
+            </>}
+            {planView === "private" && <QuickPlans />}
+            {planView === "activities" && <Matrix
               state={state}
               onToggle={(id) => {
                 void commit((s) => togglePath(s, id)).catch(notify);
               }}
               onPropose={() => setForm("session")}
-            />
+            />}
           </>
         )}
         {tab === "exchange" && (
           <>
-            <Text style={styles.h2}>Share with others</Text>
-            <SyncPanel sync={sync} onError={notify} />
-            <Card>
+            {shareView === "menu" && <>
+              <Text style={styles.h2}>Share and back up</Text>
+              <Button label="Share with nearby phones" onPress={() => setShareView("nearby")} />
+              <Button secondary label="Files and device tools" onPress={() => setShareView("files")} />
+            </>}
+            {shareView === "nearby" && <SyncPanel sync={sync} onError={notify} />}
+            {shareView === "files" && <>
+              <Text style={styles.h2}>Files and device tools</Text>
+              <Button label="Share or open a map file" onPress={() => setShareView("map-file")} />
+              <Button secondary label="Receive a resource code" onPress={() => setShareView("token")} />
+              <Button secondary label="Device tools" onPress={() => setShareView("device")} />
+            </>}
+            {shareView === "map-file" && <Card>
               <Text style={styles.h3}>Share or open a map file</Text>
               <Text style={styles.body}>
                 {sharedMesh(state).portals.length} resources are marked
@@ -673,9 +732,9 @@ function Contents() {
                 remains unverified. Nearby sharing runs while Rheo is open; your
                 saved map stays available when the radios are paused.
               </Text>
-            </Card>
-            <Card>
-              <Text style={styles.h3}>Receive a text token</Text>
+            </Card>}
+            {shareView === "token" && <Card>
+              <Text style={styles.h3}>Receive a resource code</Text>
               <Field
                 label="Paste a RHEO4 resource token"
                 value={tokenInput}
@@ -696,9 +755,17 @@ function Contents() {
                 identity, consent or trust. Existing conflicting records are not
                 overwritten.
               </Text>
-            </Card>
-            <Card>
-              <Text style={styles.h3}>Private notes stay yours</Text>
+            </Card>}
+            {shareView === "device" && <>
+              <Text style={styles.h2}>Device tools</Text>
+              <Button label="Back up or restore this map" onPress={() => setShareView("backup")} />
+              <Button secondary label="Forget my current map position" onPress={() => {
+                setPosition(null);
+                setMessage("Current map position removed. Locations saved in resources are unchanged.");
+              }} />
+            </>}
+            {shareView === "backup" && <Card>
+              <Text style={styles.h3}>Private map backup</Text>
               <Text style={styles.body}>
                 Map entries are saved in this app’s unencrypted
                 storage. Your earlier Rheo decision history and invitation
@@ -718,17 +785,7 @@ function Contents() {
                   void restoreBackup();
                 }}
               />
-              <Button
-                secondary
-                label="Forget my current map position"
-                onPress={() => {
-                  setPosition(null);
-                  setMessage(
-                    "Your transient map position has been removed. Coordinates deliberately saved in resources are unchanged.",
-                  );
-                }}
-              />
-            </Card>
+            </Card>}
           </>
         )}
         {tab === "mycelium" && !state.portals.length && (
@@ -745,20 +802,8 @@ function Contents() {
             />
           </Card>
         )}
-        {tab === "exchange" && (
-          <Text style={styles.small}>
-            Trust grows through relationships and experience, not a score.
-            Participation and essential help do not require a coin balance.
-          </Text>
-        )}
-        {tab === "exchange" && (
+        {tab === "exchange" && shareView === "device" && (
           <View style={styles.row}>
-            <Button
-              secondary
-              disabled={busy}
-              label="Preview sample around me"
-              onPress={sample}
-            />
             <Button
               secondary
               disabled={busy}
@@ -787,63 +832,8 @@ function Contents() {
             />
           </View>
         )}
+        </ActionLimit>
       </ScrollView>
-      <View
-        style={{
-          flexDirection: "row",
-          borderTopWidth: 1,
-          borderColor: palette.line,
-          backgroundColor: palette.paper,
-          paddingVertical: 8,
-        }}
-      >
-        {(
-          [
-            ["home", "Find"],
-            ["mycelium", "Map"],
-            ["matrix", "My day"],
-            ["exchange", "Nearby"],
-          ] as const
-        ).map(([id, label]) => (
-          <Pressable
-            key={id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: tab === id }}
-            onPress={() => {
-              Keyboard.dismiss();
-              if (id === "home") setSection("menu");
-              setTab(id);
-            }}
-            style={{
-              flex: 1,
-              minHeight: 52,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 15,
-                fontWeight: tab === id ? "700" : "500",
-                color: tab === id ? palette.ink : palette.muted,
-              }}
-            >
-              {label}
-            </Text>
-            {tab === id && (
-              <View
-                style={{
-                  height: 3,
-                  width: 20,
-                  borderRadius: 2,
-                  backgroundColor: palette.green,
-                  marginTop: 6,
-                }}
-              />
-            )}
-          </Pressable>
-        ))}
-      </View>
       <Modal
         visible={form !== null || Boolean(selectedPortal)}
         animationType="slide"
@@ -864,15 +854,12 @@ function Contents() {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}
             >
-              <Button
-                secondary
-                disabled={busy}
-                label={form ? "Cancel" : "Back"}
-                onPress={() => {
-                  if (form) setForm(null);
-                  else setSelected(null);
-                }}
-              />
+              <ActionLimit key={(form ?? "resource") + ":" + (selectedPortal?.id ?? "") + ":" + managePortal} onBack={() => {
+                if (busy) return;
+                if (form) setForm(null);
+                else if (managePortal) setManagePortal(false);
+                else setSelected(null);
+              }} onPage={() => detailScroll.current?.scrollTo({ y: 0, animated: false })}>
               {message ? (
                 <Text accessibilityLiveRegion="polite" style={styles.small}>
                   {message}
@@ -903,6 +890,7 @@ function Contents() {
                           accuracy or availability.
                         </Text>
                       )}
+                      {!managePortal && <>
                       {/^\+?[0-9][0-9 ()-]{6,20}$/.test(
                         selectedPortal.steward.trim(),
                       ) && (
@@ -964,15 +952,8 @@ function Contents() {
                           No connections recorded yet.
                         </Text>
                       )}
-                      <Button
-                        secondary
-                        label={
-                          managePortal
-                            ? "Hide management options"
-                            : "Manage this resource"
-                        }
-                        onPress={() => setManagePortal(!managePortal)}
-                      />
+                      <Button secondary label="Manage or share this resource" priority={10} onPress={() => setManagePortal(true)} />
+                      </>}
                       {managePortal && (
                         <>
                           <Button
@@ -1010,15 +991,14 @@ function Contents() {
                           <Button
                             secondary
                             disabled={busy || !selectedPortal.shareable}
-                            label="Share a manual text token"
+                            label="Share a resource code"
                             onPress={() => {
                               void shareToken(selectedPortal);
                             }}
                           />
                           <Text style={styles.small}>
                             This manual fallback omits GPS and the steward
-                            label. Automatic nearby data exchange is under Mesh
-                            &amp; data.
+                            label. Find nearby sharing under My plan → More → Share and back up.
                           </Text>
                           {!selectedPortal.demo && (
                             <Button
@@ -1039,11 +1019,6 @@ function Contents() {
                           />
                         </>
                       )}
-                      <Button
-                        secondary
-                        label="Done"
-                        onPress={() => setSelected(null)}
-                      />
                     </Card>
                   )}
                 </>
@@ -1054,14 +1029,17 @@ function Contents() {
                   busy={busy}
                   onLocate={locate}
                   onSave={async (input) => {
-                    await commit((s) =>
-                      editing
-                        ? editPortal(s, editing.id, input)
-                        : newPortal(s, input),
-                    );
+                    let id = editing?.id;
+                    await commit((s) => {
+                      if (editing) return editPortal(s, editing.id, input);
+                      const next = newPortal(s, input);
+                      id = next.portals.at(-1)?.id;
+                      return next;
+                    });
                     setForm(null);
                     setEditing(null);
-                    setMessage("Resource saved on this device.");
+                    if (id) setSelected(id);
+                    setMessage("Saved privately. Choose Manage or share if you want to share it.");
                   }}
                 />
               )}
@@ -1087,6 +1065,7 @@ function Contents() {
                   }}
                 />
               )}
+              </ActionLimit>
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
