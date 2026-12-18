@@ -235,7 +235,7 @@ export function TrustHome({
           </View>
           {selected && (
             <>
-              <Text style={styles.h3}>{selected[1]}</Text>
+              <Text style={styles.h3}>{action}</Text>
               <Text style={styles.body}>{selected[3]}</Text>
               <Text style={styles.small}>{selected[5]}</Text>
               <Text style={styles.small}>
@@ -284,7 +284,7 @@ export function TrustHome({
                     onPress={() => {
                       setSaving(true);
                       void onSchedule({
-                        title: selected[1],
+                        title: action,
                         invitation: selected[3],
                         space: space.trim() || selected[4],
                         start,
@@ -318,9 +318,7 @@ export function TrustHome({
         <Card>
           <Text style={styles.h3}>Get ready together</Text>
           <Text style={styles.body}>
-            Private reminders only, not a shared readiness score. Include people
-            without devices and keep official information and paper
-            alternatives.
+            These reminders stay on this phone. Make a paper plan with neighbours who don’t use the app. Keep a way to get official updates.
           </Text>
           {tasks.map((t) => (
             <Choice
@@ -347,8 +345,7 @@ export function TrustHome({
           />
           <Button label="Connect with nearby phones" onPress={onNearby} />
           <Text style={styles.small}>
-            Nearby exchange is experimental; never wait for a message in an
-            emergency. Contact emergency services in immediate danger.
+            Sharing by Bluetooth is still being tested. Do not wait for an app message in an emergency. Contact emergency services in immediate danger.
           </Text>
         </Card>
       )}
@@ -356,10 +353,7 @@ export function TrustHome({
         {status}
       </Text>
       <Text style={styles.small}>
-        No public vulnerability register, trust ranking, compulsory giving, or
-        forced reconciliation. Private choices remain on this phone and are not
-        part of mesh exports. They are not encrypted. Choose safe settings and
-        respect boundaries.
+        Your choices stay on this phone and are not encrypted. Sharing a map does not include these choices. Everyone can say no or change their mind.
       </Text>
     </>
   );

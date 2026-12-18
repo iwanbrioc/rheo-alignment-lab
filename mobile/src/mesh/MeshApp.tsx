@@ -39,6 +39,7 @@ import { Button, Card, Choice, Field, palette, styles } from "./ui";
 import { Brand } from "./Brand";
 import { Gifts } from "./Gifts";
 import { QuickPlans } from "./QuickPlans";
+import { NeighbourhoodProjects } from "./NeighbourhoodProjects";
 import { radioLabel } from "./welcome.mjs";
 import { Home } from "./Home";
 import { TrustHome } from "./TrustHome";
@@ -63,9 +64,9 @@ export default function MeshApp() {
   );
 }
 function Contents() {
-  const [deck, setDeck] = useState<"first" | "edit" | null>("first");
+  const [deck, setDeck] = useState<"edit" | null>(null);
   const closeDeck = useCallback(() => setDeck(null), []);
-  const [section, setSection] = useState<"menu" | "find" | "meet" | "ready">(
+  const [section, setSection] = useState<"menu" | "find" | "meet" | "ready" | "projects" | "ideas">(
     "menu",
   );
   const [state, setState] = useState<MeshState | null>(null),
@@ -310,7 +311,7 @@ function Contents() {
       ],
     );
   }
-  if (deck) return <Gifts editing={deck === "edit"} close={closeDeck} />;
+  if (deck) return <Gifts editing={true} close={closeDeck} />;
   if (!state)
     return (
       <View style={styles.content}>
@@ -420,15 +421,15 @@ function Contents() {
                   Your neighbourhood
                 </Text>
                 <Text style={styles.body}>
-                  Explore what’s on this phone or start with a small gesture.
+                  Find local help, offer something or make a plan with neighbours.
                 </Text>
                 <Button
-                  label="What do you need?"
+                  label="Find local help"
                   onPress={() => setSection("find")}
                 />
                 <Button
                   secondary
-                  label="What could you offer?"
+                  label="Offer help or lend something"
                   onPress={() => {
                     setEditing(null);
                     setForm("portal");
@@ -444,23 +445,48 @@ function Contents() {
                   label="Get ready together"
                   onPress={() => setSection("ready")}
                 />
-                <Card>
-                  <Text style={styles.small}>
-                    Private reflections · Head, hand and heart
-                  </Text>
-                  <Button
-                    secondary
-                    label="My gifts"
-                    onPress={() => setDeck("edit")}
-                  />
-                </Card>
+                <Button
+                  secondary
+                  label="Start a neighbourhood project"
+                  onPress={() => setSection("projects")}
+                />
+                <Button
+                  secondary
+                  label="What I could offer"
+                  onPress={() => setDeck("edit")}
+                />
+                <Button secondary label="Why Rheo?" onPress={() => setSection("ideas")} />
               </>
             ) : (
               <Button
                 secondary
-                label="Back to Find"
+                label="Back to your neighbourhood"
                 onPress={() => setSection("menu")}
               />
+            )}
+            {section === "projects" && (
+              <NeighbourhoodProjects onSaved={() => {
+                setMessage("Step saved under My day. Nobody was notified.");
+                setTab("matrix");
+              }} />
+            )}
+            {section === "ideas" && (
+              <Card>
+                <Text accessibilityRole="header" style={styles.h3}>The ideas behind Rheo</Text>
+                <Text style={styles.body}>
+                  Trust grows when people do things together. You can use Rheo without sharing anything or agreeing with its ideas.
+                </Text>
+                <Text style={styles.h3}>Convivial resilience</Text>
+                <Text style={styles.body}>
+                  Enjoy life together now so we can count on each other when things get hard.
+                </Text>
+                <Text style={styles.h3}>Reciprocal Wellbeing</Text>
+                <Text style={styles.body}>Helping each other can make life better for everyone, without keeping score.</Text>
+                <Text style={styles.h3}>The pattern language</Text>
+                <Text style={styles.body}>A collection of small things neighbours can try and adapt, like sharing a meal or starting a garden.</Text>
+                <Text style={styles.h3}>Head, hand and heart</Text>
+                <Text style={styles.body}>Think about what you know, what you can do and what you care about. This comes from Asset-Based Community Development.</Text>
+              </Card>
             )}
             {(section === "meet" || section === "ready") && (
               <TrustHome
@@ -566,7 +592,7 @@ function Contents() {
                 }}
               />
             )}
-            <Text style={styles.h2}>Within the mycelium</Text>
+            <Text style={styles.h2}>Resources on the map</Text>
             {visible.slice(0, 12).map(portalCard)}
             {visible.length > 12 && (
               <Button
@@ -617,10 +643,10 @@ function Contents() {
         )}
         {tab === "exchange" && (
           <>
-            <Text style={styles.h2}>Your map travels with you.</Text>
+            <Text style={styles.h2}>Share with others</Text>
             <SyncPanel sync={sync} onError={notify} />
             <Card>
-              <Text style={styles.h3}>Exchange a shared mesh</Text>
+              <Text style={styles.h3}>Share or open a map file</Text>
               <Text style={styles.body}>
                 {sharedMesh(state).portals.length} resources are marked
                 shareable. Export excludes private resources, links to them,
@@ -636,7 +662,7 @@ function Contents() {
               <Button
                 disabled={busy}
                 secondary
-                label="Import and merge a map"
+                label="Add resources from a map file"
                 onPress={() => {
                   void importFile();
                 }}
@@ -674,14 +700,14 @@ function Contents() {
             <Card>
               <Text style={styles.h3}>Private notes stay yours</Text>
               <Text style={styles.body}>
-                Mesh records are stored in this app’s local, unencrypted
+                Map entries are saved in this app’s unencrypted
                 storage. Your earlier Rheo decision history and invitation
                 access are not read or changed.
               </Text>
               <Button
                 secondary
                 disabled={busy}
-                label="Back up my private mesh"
+                label="Back up my private map"
                 onPress={privateBackup}
               />
               <Button
@@ -710,7 +736,7 @@ function Contents() {
             <Text style={styles.h3}>Begin where you are.</Text>
             <Text style={styles.body}>
               Add a real possibility you know, or explore a clearly fictional
-              network and its time/space matrix.
+              map and its suggested activities.
             </Text>
             <Button
               secondary

@@ -11,6 +11,11 @@ export const needTopics = [
     words: ["warmth", "warm", "blanket", "heating", "clothing"],
   },
   {
+    id: "power",
+    label: "Phone charging",
+    words: ["charging", "solar", "power bank", "powerbank", "charger"],
+  },
+  {
     id: "shelter",
     label: "Shelter",
     words: ["shelter", "accommodation", "bed", "housing", "refuge"],
@@ -30,9 +35,9 @@ export const needTopics = [
   },
   {
     id: "garden",
-    label: "Gardens & nature",
+    label: "Growing food & gardens",
     category: "Nature",
-    words: ["garden", "growing", "nature", "seed"],
+    words: ["garden", "growing", "nature", "seed", "vegetable", "plot", "allotment"],
   },
   {
     id: "company",

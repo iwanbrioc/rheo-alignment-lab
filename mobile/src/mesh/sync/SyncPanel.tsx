@@ -13,39 +13,36 @@ export function SyncPanel({
     <Card>
       <Text style={styles.h3}>Share with nearby phones</Text>
       <Text style={styles.body}>
-        When enabled, nearby Rheo phones exchange public places, resources,
-        connections and activities directly. They keep copies and can carry them
-        to others later. No internet service or separate Bitchat app is needed.
+        Compatible iPhones nearby can pass along map entries you mark as shareable. This is still being tested. It does not need internet or a separate app.
       </Text>
       <Text accessibilityLiveRegion="polite" style={styles.body}>
         {sync.message}
       </Text>
       <Text style={styles.small}>
-        {sync.status.active ? "Radio active" : "Radio paused"} ·{" "}
-        {sync.status.bluetoothLinks} Bluetooth links · {sync.status.wifiPeers}{" "}
-        local network peers · {sync.records.length} stored updates
+        {sync.status.active ? "Nearby sharing on" : "Nearby sharing paused"} ·{" "}
+        {sync.status.bluetoothLinks} Bluetooth connections · {sync.status.wifiPeers}{" "}
+        local network connections · {sync.records.length} stored updates
       </Text>
       {!sync.available && (
         <Text style={styles.body}>
-          This build has no embedded iPhone radio module. Install the new native
-          iPhone build; Android radio support is not included yet.
+          Nearby sharing is not available in this build. You can still share a map file below.
         </Text>
       )}
       <Button
         disabled={!sync.available || !sync.ready}
-        label={sync.enabled ? "Stop nearby sharing" : "Join nearby mesh"}
+        label={sync.enabled ? "Stop nearby sharing" : "Start nearby sharing"}
         onPress={() => {
           if (sync.enabled) {
             void sync.stop().catch(onError);
             return;
           }
           Alert.alert(
-            "Join the nearby data mesh?",
-            "Records marked shareable, including their coordinates and steward labels, become readable by nearby peers and may be carried onwards. Private resources, My Day and your current GPS position stay on this phone. Received records remain unverified. Keep Rheo open for exchanges; iOS can pause it in the background.",
+            "Start nearby sharing?",
+            "Nearby phones can read and pass on entries you mark as shareable, including any saved locations and contact labels. Private resources, My day and your current location stay on this phone. Check received information before relying on it. Keep Rheo open while you share.",
             [
               { text: "Cancel", style: "cancel" },
               {
-                text: "Join mesh",
+                text: "Start sharing",
                 onPress: () => {
                   void sync.start().catch(onError);
                 },
@@ -56,15 +53,15 @@ export function SyncPanel({
       />
       <Button
         secondary
-        label="Stop and clear retained relay records"
+        label="Stop sharing and clear received copies"
         onPress={() =>
           Alert.alert(
-            "Clear this phone’s relay copies?",
+            "Clear received copies from this phone?",
             "Your map stays on this phone. Copies already passed to other phones cannot be recalled.",
             [
               { text: "Cancel", style: "cancel" },
               {
-                text: "Clear relay copies",
+                text: "Clear received copies",
                 style: "destructive",
                 onPress: () => {
                   void sync.clear().catch(onError);
@@ -81,7 +78,7 @@ export function SyncPanel({
       {sync.records.some((r) => r.status === "held") && (
         <Button
           secondary
-          label="Retry held records"
+          label="Try adding pending updates again"
           onPress={() => {
             void sync.retryHeld().catch(onError);
           }}
@@ -91,7 +88,7 @@ export function SyncPanel({
         .filter((r) => r.status === "held")
         .map((record) => (
           <React.Fragment key={record.id}>
-            <Text style={styles.h3}>Received revision held</Text>
+            <Text style={styles.h3}>Update waiting to be added</Text>
             <Text selectable style={styles.small}>
               Publisher {record.publisher} ·{" "}
               {new Date(record.createdAt).toLocaleString()}
