@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),legacy=$('rheo-legacy'),root=$('rheo-gui
 const all=(q,p=legacy)=>[...p.querySelectorAll(q)].filter(e=>!e.disabled&&!e.closest('[hidden]:not(#rheo-legacy)'));
 const txt=x=>(x?.textContent||'').replace(/\s+/g,' ').trim(), attr=(e,n)=>e?.getAttribute(n);
 function label(e){
- if(e?.labels?.[0]){const n=e.labels[0].cloneNode(true);n.querySelectorAll('input,textarea,select,button,[aria-hidden=true]').forEach(x=>x.remove());return txt(n);}
+ if(e?.labels?.[0]){const g=e.labels[0].querySelector('.gift-name');const question=e.labels[0].querySelector('strong');if(g&&question)return txt(g)+': '+txt(question);const n=e.labels[0].cloneNode(true);n.querySelectorAll('input,textarea,select,button,[aria-hidden=true]').forEach(x=>x.remove());return txt(n);}
  return txt(e?.querySelector('h2,h3,h4'))||attr(e,'aria-label')||txt(e)||e?.placeholder||e?.name||e?.id||'Open';
 }
 const panels=()=>all('.tab-panel')[0]?.id.replace('-panel','');
@@ -32,6 +32,8 @@ function render(){
  for(const [name,fn] of controls){const b=document.createElement('button');b.type='button';b.className='button '+(name==='Back'?'secondary':'primary');b.textContent=name;b.onclick=()=>{notice='';fn();};choices.append(b);}
  root.replaceChildren(...parts,choices);h.focus({preventScroll:true});window.scrollTo(0,0);
 }
+// The hidden backing modal must not intercept the active screen's Escape key.
+addEventListener('keydown',e=>{if(e.key==='Escape'&&state?.parent){e.preventDefault();e.stopImmediatePropagation();back();}},true);
 function status(id){notice=txt($(id));render();}
 function toggle(el){el.click();render();}
 function details(el){
